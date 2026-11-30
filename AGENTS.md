@@ -1137,3 +1137,7 @@ No Safari 26 ou posterior em iPhone/iPad, usar instalação direta sem manifesto
 # Energia e Tarifários — 2.137
 
 Custos abaixo dos kWh nos cartões e histórico. Reutilizar diferenças do ledger existente com detalhe de meias horas em Europe/Lisbon e limite global de 48 000 registos horários. Preservar totais diários, associações, fila e comandos. Vigências e IVA confirmados no editor. Usar IVA normal quando faltar consumo global suficiente e assinalar estimativa. PDF.js local com confirmação e sem persistir PDF. Preferências e horários no backup. Ver ENERGIA-TARIFARIOS.md e tests/energy-cost.test.cjs. Testar só com dados fictícios.
+
+# Entrega automática no GitHub — 30/11/2026
+
+Por instrução explícita do utilizador, depois de implementar e validar cada alteração, criar commit e enviar logo para o GitHub no branch de trabalho existente, sem pedir nova confirmação em cada entrega. Aplica-se às duas apps. Preservar alterações alheias e nunca usar force push; resolver divergências com segurança e comunicar qualquer impedimento.

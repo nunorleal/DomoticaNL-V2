@@ -20,7 +20,7 @@ export function useBedsideMode(prefs: Settings, baseNight: boolean, baseRed: boo
     if(manual&&!activeManual)setManual(null);
     else if(activeManual&&!activeManual.blindClosed&&blind.ready&&Number.isFinite(blind.position)&&blind.position<100)setManual({...activeManual,blindClosed:true});
   },[manual,!!activeManual,blind.ready,blind.open,blind.position]);
-  const mode = bedsideMode(valid ? candidate : null, {enabled:prefs.nightUntilBlindOpen, night:baseNight, red:baseRed, blindOpen:blind.open === true, blindPosition:blind.ready ? blind.position : null, ...daylight, morningRequested:morningRequest!==processedMorning.current});
+  const mode = bedsideMode(valid ? candidate : null, {enabled:prefs.nightUntilBlindOpen, night:baseNight, red:baseRed, blindOpen:blind.open === true, blindPosition:blind.ready ? blind.position : null, ...daylight, morningRequested:released||morningRequest!==processedMorning.current});
   const serialized = JSON.stringify({signature, mode, manual:activeManual});
   useEffect(() => {
     stored.current = {signature, mode, manual:activeManual};

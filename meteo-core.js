@@ -38,14 +38,14 @@
   let morningReleased=morningUntil>0&&previous?.morningReleased===true;
   const maxDismissal=86400000;
   const previousDismissal=previous?.redDismissedUntil;
-  let redDismissedUntil=red&&validNow&&previousDismissal>now&&previousDismissal-now<=maxDismissal?previousDismissal:0;
+  let redDismissedUntil=validNow&&previousDismissal>now&&previousDismissal-now<=maxDismissal?previousDismissal:0;
   let blindWasBelowFull=previous?.blindWasBelowFull===true;
   if(Number.isFinite(blindPosition)&&blindPosition>=0&&blindPosition<100)blindWasBelowFull=true;
   if(morningRequested===true&&day&&morningUntil!==sunset){morningUntil=sunset;morningReleased=false}
   if(blindOpen===true){
    if(day&&(red||holdRed||previous?.red===true)){
     morningUntil=sunset;
-   }else if(red&&blindWasBelowFull&&validNow){
+   }else if((red||holdRed||previous?.red===true||morningRequested)&&blindWasBelowFull&&validNow){
     // Outside daylight, release only after observing the blind move to fully open.
     redDismissedUntil=Number.isFinite(sunset)&&sunset>now&&sunset-now<=maxDismissal?sunset:now+maxDismissal;
    }
@@ -54,7 +54,7 @@
    holdRed=false;
    if(morningUntil>0)morningReleased=true;
   }
-  const daylight=morningUntil>0&&morningReleased;
+  const daylight=(morningUntil>0&&morningReleased)||redDismissedUntil>0;
   const showRed=!daylight&&redDismissedUntil===0&&(red||holdRed);
   return {
    baseNight:night,baseRed:red,holdNight,holdRed,morningUntil,morningReleased,blindWasBelowFull,redDismissedUntil,
