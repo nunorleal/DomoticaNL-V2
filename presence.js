@@ -100,7 +100,8 @@
     const size = group.querySelector('.sensor-size-setting, #room-power-size')?.closest('.sensor-size-setting, section');
     group.insertBefore(preference, size?.parentElement === group ? size : null);
     const avatarName = index => {
-      const person = snapshot?.people?.[index];
+      const configured=account&&storage.read(account.user+':config');
+      const person = configured?.people?.[index]||snapshot?.people?.[index];
       return typeof person?.name === 'string' && person.name ? person.name : defaults[index];
     };
     const photos = window.CasaPresencePhotos?.mount({
@@ -221,6 +222,18 @@
     const configKey = current => current.user + ':config';
     const config = () => account && storage.read(configKey(account));
     window.CasaPresence.backupConfig = () => config() || storage.read('restored-config');
+    window.CasaPresence.sharedConfiguration = () => {
+      const v=config();if(!v)return null;
+      const {key,revision,...shared}=v;return window.CasaPlantSettingsSync.presenceConfiguration(shared);
+    };
+    window.CasaPresence.applySharedConfiguration = value => {
+      const clean=window.CasaPlantSettingsSync.presenceConfiguration(value);
+      if(!account||!clean||form.contains(document.activeElement)||window.CasaSharedConfig.equal(window.CasaPresence.sharedConfiguration(),clean))return;
+      const previous=config();
+      try{storage.write(configKey(account),{...clean,key:previous?.key||'',revision:Date.now()});++settingsGeneration;resetPoll();populate();render()}catch{}
+    };
+    const publishConfiguration=()=>{const value=window.CasaPresence.sharedConfiguration();if(value)window.dispatchEvent(new CustomEvent('housepreferencechange',{detail:{setting:'presence-config',value}}))};
+
     window.CasaPresence.backupStorageKey = () => prefix + (account ? configKey(account) : 'restored-config');
     const option = (select, value, name) => select.add(new Option(name, value));
     function populate() {
@@ -321,6 +334,7 @@
         storage.write(configKey(account), {key: apiKey, host: inputs.host.value, site: inputs.site.value,
           hostName: inputs.host.selectedOptions[0].textContent, siteName: inputs.site.selectedOptions[0].textContent,
           people, revision: Date.now()});
+        publishConfiguration();
         resetPoll();
         removed = false;
         populate();
@@ -383,7 +397,7 @@
         return {name: person.name, state};
       });
       if (learned) {
-        try { storage.write(configKey(current), settings); } catch {}
+        try { storage.write(configKey(current), settings);publishConfiguration(); } catch {}
       }
       const next = {checkedAt: now, people,
         vehicle:window.CasaVehiclePresenceCore.state(people, charging(), vehicle)};

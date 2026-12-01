@@ -30,7 +30,7 @@
    if(busy)return;
    if(!enabled()){attempted=lastTarget=null;notify('Modo manual · controlo Shelly normal.');return}
    const p=presence();
-   if(!p?.emitter){notify('Ative esta opção no dispositivo emissor, com a app aberta.');return}
+   if(!p?.emitter){notify('Automático ativo. O dispositivo emissor executa a regra, com a app aberta.');return}
    const target=presenceTarget(p);
    if(target===null){notify('À espera de presenças atuais confirmadas. Mantém o estado da árvore.');return}
    if(target!==lastTarget){attempted=null;lastTarget=target}

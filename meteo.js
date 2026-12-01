@@ -179,6 +179,8 @@
   if(!indoorSensors().some(sensor=>sensor.id===id&&sensor.configured))return false;
   let previous={};try{previous=CasaMeteoCore.preferences(JSON.parse(localStorage.getItem('casa-nl-meteo-v1')||'{}'))}catch{}
   const next=CasaMeteoCore.preferences({...previous,indoorSensor:id});chosenIndoorSensor=id;try{localStorage.setItem('casa-nl-meteo-v1',JSON.stringify(next))}catch{}
+  window.dispatchEvent(new CustomEvent('housepreferencechange',{detail:{setting:'meteo-settings',value:next}}));
+  window.dispatchEvent(new CustomEvent('sharedmeteopreferences',{detail:{indoorSensor:id}}));
   refreshIndoorSensor(id);return true;
  }
  function refreshIndoorSensor(id=selectedIndoorSensor()){if(!indoorSensors().some(sensor=>sensor.id===id&&sensor.configured))return;window.CasaShelly?.ensureFresh(id)}

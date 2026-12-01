@@ -134,7 +134,7 @@
   '<div class="christmas-tree-actions"><div class="tree-power-action">'+
   action('power','Ligar luzes','power')+'<span id="christmas-tree-timer" class="tree-timer" role="img" aria-label="Temporizador ativo no Shelly" title="Temporizador ativo no Shelly" hidden>'+glyph('timer')+'</span></div>'+
   action('refresh','Atualizar leitura','refresh')+action('settings','Definições Shelly','settings')+'</div></div>'+
-  '<label class="tree-presence-option"><input type="checkbox" id="christmas-tree-auto-presence"><span>Ligar quando há alguém em casa</span></label><p class="tree-presence-note">Liga com Nuno, Joana ou Gui em casa; desliga só quando os três estão ausentes. Executado neste dispositivo emissor, com a app aberta.</p><p id="christmas-tree-auto-status" class="tree-presence-note" role="status"></p>'+
+  '<label class="tree-presence-option"><input type="checkbox" id="christmas-tree-auto-presence"><span>Ligar quando há alguém em casa</span></label><p class="tree-presence-note">Liga com Nuno, Joana ou Gui em casa; desliga só quando os três estão ausentes. Opção partilhada pelo Supabase. Executado pelo dispositivo emissor, com a app aberta.</p><p id="christmas-tree-auto-status" class="tree-presence-note" role="status"></p>'+
   '<p id="christmas-tree-message" role="status" hidden></p>'+
   '<section class="tree-consumption" aria-label="Consumo"><div class="consumption-heading"><h3>Consumo</h3><span id="christmas-tree-reading-kind"></span></div>'+
   '<div class="tree-meters"><div><span>Potência instantânea</span><strong id="christmas-tree-watts">—</strong></div>'+
@@ -271,7 +271,7 @@
  $('christmas-tree-settings').addEventListener('click',()=>{dialog.close();api.settings()});
  $('christmas-tree-refresh').addEventListener('click',()=>{localMessage='';api.refresh();draw()});
  const automation=core.presenceAutomation({enabled:()=>saved.automaticPresence===true,presence:()=>window.CasaPresence?.automationSnapshot?.(),snapshot:api.snapshot,dirty:api.dirty,command:api.command,changed:()=>draw()});
- $('christmas-tree-auto-presence').addEventListener('change',event=>{persist({...saved,automaticPresence:event.target.checked});automation.reset();void automation.run()});
+ $('christmas-tree-auto-presence').addEventListener('change',event=>{persist({...saved,automaticPresence:event.target.checked});window.dispatchEvent(new CustomEvent('housepreferencechange',{detail:{setting:'christmas-tree-presence',value:saved.automaticPresence}}));automation.reset();void automation.run()});
  for(const event of ['presencechange',condados?'energychange':'shellyactivitychange'])window.addEventListener(event,()=>{void automation.run()});
  setInterval(()=>{void automation.run()},15000);
  $('christmas-tree-power').addEventListener('click',async()=>{
@@ -389,6 +389,7 @@
   applySharedPosition,
   mount(next,id){cancel();svg=next;floor=id;position();drawLighting();draw()},
   position,open,drawLighting,roomId:()=>saved.position.room,
+  applySharedAutomation(value){if(typeof value!=='boolean'||saved.automaticPresence===value)return;persist({...saved,automaticPresence:value},false);automation.reset();void automation.run()},
   snapshot:()=>core.preferences(saved),
   isDragging:()=>!!active
  };
