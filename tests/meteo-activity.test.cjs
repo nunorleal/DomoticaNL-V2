@@ -17,7 +17,7 @@ test('unknown readings hide activity; charging stops immediately; elapsed restor
 });
 test('adapter consumes only cached readers, uses each house association, and exposes no identity or credentials',()=>{
  const source=fs.readFileSync(require.resolve('../meteo-activity.js'),'utf8'),now=Date.now(),b={deviceId:'deadbeef0011',channel:0},setup={server:'https://example.test',authKey:'SECRET',heater:b,dehumidifier:b,kitchenBindings:{washer:b,dishwasher:b},mediaBindings:{tv:b,playstation:b},ev:{meter:b},balconyMeters:{washer:b},dishwasherMeter:b,tvMeter:b,evMeter:b};const storage=disk();storage.setItem('casa-nl-shelly-cloud-v1',JSON.stringify(setup));const meter={configured:true,activity:true,fresh:true,powerWatts:200,fetchedAt:now,reading:{fetchedAt:now}},api={heaterSnapshot:()=>({on:true,timerActive:true,timerRemainingSeconds:120}),dehumidifierSnapshot:()=>({on:false}),mediaSnapshot:()=>meter,evSnapshot:()=>({charging:true,powerKW:3.5,reading:{fetchedAt:now},readings:{meter:{fetchedAt:now}}}),balconyApplianceSnapshot:()=>meter,dishwasherSnapshot:()=>meter,tvSnapshot:()=>({...meter,activity:'on'})};
- const window={ShellyCore:require('../shelly-core.js'),CasaMeteoActivityCore:C,CasaShelly:api,CasaCloudRead:api,CasaShellySetup:{snapshot:()=>setup},addEventListener:()=>{}};vm.runInNewContext(source,{window,localStorage:storage,queueMicrotask:fn=>fn()});const rows=window.CasaMeteoActivity.snapshot();assert.deepEqual(Array.from(rows,r=>r.id),['heater','washer','dishwasher','tv','ev','playstation']);assert(!JSON.stringify(rows).includes('SECRET'));assert(!JSON.stringify(rows).includes('deadbeef'));assert.equal(window.CasaMeteoActivity.devices().length,17);
+ const window={ShellyCore:require('../shelly-core.js'),CasaMeteoActivityCore:C,CasaShelly:api,CasaCloudRead:api,CasaShellySetup:{snapshot:()=>setup},addEventListener:()=>{}};vm.runInNewContext(source,{window,localStorage:storage,queueMicrotask:fn=>fn()});const rows=window.CasaMeteoActivity.snapshot();assert.deepEqual(Array.from(rows,r=>r.id),['heater','washer','dishwasher','tv','ev','playstation']);assert(!JSON.stringify(rows).includes('SECRET'));assert(!JSON.stringify(rows).includes('deadbeef'));assert.equal(window.CasaMeteoActivity.devices().length,18);
  const activity=window.CasaMeteoActivity;
  assert(rows.every(row=>row.source==='local'));
  const remote=C.encodeShared([{id:'washer',kind:'machine',elapsed:9120,powerWatts:800}],now);
@@ -161,4 +161,35 @@ test('oven basal consumption through 15W is hidden locally and on receiving devi
  }
  assert.equal(tracker.update([{...sample('oven',now),powerWatts:15.01}])[0].id,'oven');
  assert.equal(C.readShared([{id:'oven',kind:'device',startedAt:now-1000,powerWatts:15.01}],now,now+30000,now)[0].id,'oven');
+});
+
+
+test('Christmas tree selection and shared activity preserve the tree role',()=>{
+ assert.deepEqual(M.preferences({activityDevices:['christmasTree']}),{activityDevices:['christmasTree']});
+ let now=100000;const c=C.create({now:()=>now});
+ let rows=c.update([sample('christmasTree',now,true)]);assert.equal(rows.length,1);assert.equal(rows[0].name,'Árvore de Natal');
+ const shared=C.encodeShared(rows,now);assert.equal(C.readShared(shared,now,now+60000,now+1000)[0].id,'christmasTree');
+ now+=1000;assert.equal(c.update([sample('christmasTree',now,false)]).length,0);
+ assert.equal(c.update([{...sample('christmasTree',now,true),fetchedAt:now-45001}]).length,0);
+});
+
+test('tree banner uses confirmed cached relay state, including relays without a power meter',()=>{
+ const config={server:'https://fixture.shelly.cloud',christmasTree:{deviceId:'feedface0001',channel:0}},time=Date.now();let on=true;
+ const api={mediaSnapshot:()=>({}),balconyApplianceSnapshot:()=>({}),dishwasherSnapshot:()=>({}),tvSnapshot:()=>({}),evSnapshot:()=>({}),consumptionSnapshot:()=>({}),kitchenMeterSnapshot:()=>({}),christmasTreeSnapshot:()=>({on,fetchedAt:time}),appliancePowerSnapshot:()=>({on,fetchedAt:time})};
+ const storage=disk();storage.setItem('casa-nl-shelly-cloud-v1',JSON.stringify(config));
+ const window={CasaMeteoActivityCore:C,CasaShelly:api,CasaCloudRead:api,ShellyCore:{activeConfig:v=>v},CasaShellySetup:{activeSnapshot:()=>config},addEventListener:()=>{}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../meteo-activity.js'),'utf8'),{window,localStorage:storage,queueMicrotask:fn=>fn(),Date});
+ const b=window.CasaMeteoActivity;assert.equal(b.devices().find(d=>d.id==='christmasTree').configured,true);
+ assert.equal(b.snapshot().find(d=>d.id==='christmasTree').name,'Árvore de Natal');
+ on=null;assert.equal(b.snapshot().some(d=>d.id==='christmasTree'),false);
+ on=false;assert.equal(b.snapshot().some(d=>d.id==='christmasTree'),false);
+});
+
+
+test('tree banner opens its existing controls from MeteoNL',()=>{
+ const code=fs.readFileSync(require.resolve('../meteo.js'),'utf8'),start=code.indexOf('const activityTargets={'),end=code.indexOf('const settingsDialog',start),calls=[];
+ const condados=code.includes("window.CasaKitchenMeters.open('oven')"),expected=condados?'4':0;
+ const window={CasaChristmasTree:{snapshot:()=>({position:{floor:'4'}}),open:()=>calls.push('tree')},CasaFloors:{current:()=>-1,show:f=>calls.push(f)}};
+ const context={window,host:{hidden:false},home:()=>calls.push('home')};vm.createContext(context);vm.runInContext(code.slice(start,end)+';result=openActivityDevice("christmasTree")',context);
+ assert.equal(context.result,true);assert.deepEqual(calls,['home',expected,'tree']);
 });

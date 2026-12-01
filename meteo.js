@@ -107,6 +107,7 @@
   if(fromFloor)window.dispatchEvent(new Event('meteofloorreturn'));
  }
  const activityTargets={
+  christmasTree:()=>[0,window.CasaChristmasTree?.open],
   tv:()=>[0,()=>window.CasaMedia.open('tv')],
   playstation:()=>[0,()=>window.CasaMedia.open('playstation')],
   soundbar:()=>[0,()=>window.CasaMedia.open('soundbar')],

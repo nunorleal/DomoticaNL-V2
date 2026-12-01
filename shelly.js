@@ -522,7 +522,7 @@
  }
  function christmasTreeSnapshot(){
   const valid=AL.fresh(treeReading),busy=blockingRead()||commandCount>0||groupBusy||lightGroupBusy;
-  return {configured:!!config.christmasTree,on:valid?treeReading.on:null,timerActive:valid&&treeReading.timerActive===true,offline:treeReading?.online===false&&!treeReading?.missing,
+  return {configured:!!config.christmasTree,on:valid?treeReading.on:null,fetchedAt:treeReading?.fetchedAt,timerActive:valid&&treeReading.timerActive===true,offline:treeReading?.online===false&&!treeReading?.missing,
    pending:treeTarget!==null,canControl:!!config.christmasTree&&valid&&!busy&&treeTarget===null&&!dirty()&&!!key&&!!config.server,
    message:treeMessage};
  }
