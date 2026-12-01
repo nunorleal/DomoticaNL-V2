@@ -67,7 +67,7 @@
   try{return core.preferences(JSON.parse(localStorage.getItem(key)))}catch{return null}
  }
  const loaded=readPreferences();
- let saved={shown:loaded?.shown??true,position:loaded?.position||defaultPosition};
+ let saved={shown:loaded?.shown??true,automaticPresence:loaded?.automaticPresence===true,position:loaded?.position||defaultPosition};
  if(!fits(saved.position))saved.position=nearestPosition(saved.position)||nearestPosition(defaultPosition)||defaultPosition;
  let active=null,svg=null,floor=null,suppress=0,commanding=false,localMessage='',storageMessage='';
  const instruction='Clique e arraste com o rato. No ecrã tátil, mantenha premido e arraste.'+(condados?' Largue nas escadas para mudar de piso.':'');
@@ -134,6 +134,7 @@
   '<div class="christmas-tree-actions"><div class="tree-power-action">'+
   action('power','Ligar luzes','power')+'<span id="christmas-tree-timer" class="tree-timer" role="img" aria-label="Temporizador ativo no Shelly" title="Temporizador ativo no Shelly" hidden>'+glyph('timer')+'</span></div>'+
   action('refresh','Atualizar leitura','refresh')+action('settings','Definições Shelly','settings')+'</div></div>'+
+  '<label class="tree-presence-option"><input type="checkbox" id="christmas-tree-auto-presence"><span>Ligar quando há alguém em casa</span></label><p class="tree-presence-note">Liga com Nuno, Joana ou Gui em casa; desliga só quando os três estão ausentes. Executado neste dispositivo emissor, com a app aberta.</p><p id="christmas-tree-auto-status" class="tree-presence-note" role="status"></p>'+
   '<p id="christmas-tree-message" role="status" hidden></p>'+
   '<section class="tree-consumption" aria-label="Consumo"><div class="consumption-heading"><h3>Consumo</h3><span id="christmas-tree-reading-kind"></span></div>'+
   '<div class="tree-meters"><div><span>Potência instantânea</span><strong id="christmas-tree-watts">—</strong></div>'+
@@ -218,7 +219,7 @@
  function applySharedPosition(next){
   if(active||['floor','room','x','y'].every(k=>saved.position[k]===next[k]))return;
   try{
-   const clean=core.preferences({shown:saved.shown,position:next});
+   const clean=core.preferences({...saved,position:next});
    if(fits(clean.position))persist(clean,false);
   }catch{}
  }
@@ -231,6 +232,8 @@
   object.dataset.power=dialog.dataset.power=on?'on':state.on===false?'off':'unknown';
   object.setAttribute('aria-label','Árvore de Natal · '+roomLabel(p)+' · '+label);
   if(!dialog.open)return;
+  $('christmas-tree-auto-presence').checked=saved.automaticPresence===true;
+  $('christmas-tree-auto-status').textContent=automation.message();
   $('christmas-tree-location').textContent=(condados?plans[p.floor].name+' · ':'')+roomLabel(p);
   $('christmas-tree-state').textContent=label;
   const power=$('christmas-tree-power');
@@ -238,7 +241,7 @@
   power.setAttribute('aria-label',power.title);
   power.classList.toggle('is-on',on);
   $('christmas-tree-timer').hidden=!(on&&state.timerActive);
-  power.disabled=commanding||!state.canControl||api.dirty();
+  power.disabled=saved.automaticPresence||commanding||!state.canControl||api.dirty();
   power.setAttribute('aria-pressed',state.on===null?'mixed':String(on));
   $('christmas-tree-refresh').disabled=!state.configured||api.dirty();
   const feedback=state.message==='Alimentação confirmada pelo Shelly'?'':state.message||'';
@@ -267,9 +270,13 @@
  });
  $('christmas-tree-settings').addEventListener('click',()=>{dialog.close();api.settings()});
  $('christmas-tree-refresh').addEventListener('click',()=>{localMessage='';api.refresh();draw()});
+ const automation=core.presenceAutomation({enabled:()=>saved.automaticPresence===true,presence:()=>window.CasaPresence?.automationSnapshot?.(),snapshot:api.snapshot,dirty:api.dirty,command:api.command,changed:()=>draw()});
+ $('christmas-tree-auto-presence').addEventListener('change',event=>{persist({...saved,automaticPresence:event.target.checked});automation.reset();void automation.run()});
+ for(const event of ['presencechange',condados?'energychange':'shellyactivitychange'])window.addEventListener(event,()=>{void automation.run()});
+ setInterval(()=>{void automation.run()},15000);
  $('christmas-tree-power').addEventListener('click',async()=>{
   const state=api.snapshot();
-  if(commanding||!state.canControl||api.dirty())return;
+  if(saved.automaticPresence||commanding||!state.canControl||api.dirty())return;
   localMessage='';
   commanding=true;
   draw();

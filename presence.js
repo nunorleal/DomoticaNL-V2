@@ -165,6 +165,8 @@
       settings.querySelector('summary').focus({preventScroll:true});
     };
 
+    window.CasaPresence.automationSnapshot = () => ({emitter:!!account&&isEmitter(),checkedAt:snapshot?.checkedAt??0,people:defaults.map((_,id)=>({state:snapshot?.people?.[id]?.state||'unknown'}))});
+
     window.CasaPresence.snapshot = () => {
       const age = Date.now() - Number(snapshot?.checkedAt);
       if (!layout.shown || age < -30_000 || age > MAX_AGE || !Number.isFinite(age)) return [];
@@ -174,6 +176,7 @@
     };
 
     function render() {
+      window.dispatchEvent(new Event('presencechange'));
       historyButtons.forEach((b,id)=>{const name=config()?.people?.[id]?.name||avatarName(id);b.querySelector('.presence-history-shortcut-label').textContent='Histórico '+name;b.setAttribute('aria-label','Histórico de presença · '+name);photos?.setImage(b,photos.current(id))});
       vehicle = window.CasaVehiclePresenceCore.state(snapshot?.people, charging(), snapshot?.vehicle || vehicle);
       document.body.classList.toggle('vehicle-absent', !vehicle.present);
