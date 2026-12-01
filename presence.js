@@ -379,6 +379,7 @@
         return;
       }
       if (account !== current || !isEmitter() || config()?.revision !== settings.revision) return;
+      if(window.CasaHistorySyncAccess?.ensureWriter&&!await window.CasaHistorySyncAccess.ensureWriter())return;
       const now = Date.now();
       let learned = false;
       const claimed = new Set(settings.people.map(person => person.mac).filter(Boolean));
@@ -416,6 +417,7 @@
       const current = account;
       syncing = true;
       try {
+        if(isEmitter()&&window.CasaHistorySyncAccess?.ensureWriter&&!await window.CasaHistorySyncAccess.ensureWriter())return;
         const pending = savedLayout;
         if (pending) {
           await store(current, 'layout', pending);

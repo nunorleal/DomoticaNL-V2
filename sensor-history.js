@@ -74,6 +74,7 @@
    if(writer()){
     for(const row of ledger.rows())if(row.lastAt>(received.get(C.key(row))??-1))pending.set(C.key(row),row);
     while(pending.size){
+     if(window.CasaHistorySyncAccess?.ensureWriter&&!await window.CasaHistorySyncAccess.ensureWriter())return;
      const batch=[...pending.values()].slice(0,100);
      const {error}=await active.client.rpc('casa_write_sensor_history',{p_house:house,p_rows:batch});
      if(error)throw error;

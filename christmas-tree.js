@@ -270,7 +270,7 @@
  });
  $('christmas-tree-settings').addEventListener('click',()=>{dialog.close();api.settings()});
  $('christmas-tree-refresh').addEventListener('click',()=>{localMessage='';api.refresh();draw()});
- const automation=core.presenceAutomation({enabled:()=>saved.automaticPresence===true,presence:()=>window.CasaPresence?.automationSnapshot?.(),snapshot:api.snapshot,dirty:api.dirty,command:api.command,changed:()=>draw()});
+ const automation=core.presenceAutomation({enabled:()=>saved.automaticPresence===true,presence:()=>window.CasaPresence?.automationSnapshot?.(),snapshot:api.snapshot,dirty:api.dirty,command:async on=>{if(window.CasaHistorySyncAccess?.ensureWriter&&!await window.CasaHistorySyncAccess.ensureWriter())throw Error('Este dispositivo já não é o emissor.');return api.command(on)},changed:()=>draw()});
  $('christmas-tree-auto-presence').addEventListener('change',event=>{persist({...saved,automaticPresence:event.target.checked});window.dispatchEvent(new CustomEvent('housepreferencechange',{detail:{setting:'christmas-tree-presence',value:saved.automaticPresence}}));automation.reset();void automation.run()});
  for(const event of ['presencechange',condados?'energychange':'shellyactivitychange'])window.addEventListener(event,()=>{void automation.run()});
  setInterval(()=>{void automation.run()},15000);

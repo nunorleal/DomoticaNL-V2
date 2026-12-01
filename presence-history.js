@@ -33,6 +33,7 @@
    if(writer()){
     for(const r of ledger.rows())if(r.lastAt>(received.get(C.key(r))??-1))pending.set(C.key(r),r);
     while(pending.size){
+     if(window.CasaHistorySyncAccess?.ensureWriter&&!await window.CasaHistorySyncAccess.ensureWriter())return;
      const batch=[...pending.values()].slice(0,100),{error}=await active.client.rpc('casa_write_presence_history',{p_house:house,p_rows:batch});
      if(error)throw error;if(account!==active||suspended)return;
      for(const r of batch){received.set(C.key(r),r.lastAt);if(pending.get(C.key(r))===r)pending.delete(C.key(r))}
