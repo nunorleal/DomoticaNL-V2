@@ -13,6 +13,7 @@ export type Settings = {
   night: "auto" | "on" | "off";
   nightPalette: "color" | "red";
   nightUntilBlindOpen: boolean;
+  morningBlindStart: string;
   redSchedule: "night" | "custom";
   redStart: string;
   redEnd: string;
@@ -38,6 +39,7 @@ export const defaults: Settings = {
   night: "auto",
   nightPalette: "color",
   nightUntilBlindOpen: false,
+  morningBlindStart: "06:00",
   redSchedule: "night",
   redStart: "23:00",
   redEnd: "07:00",

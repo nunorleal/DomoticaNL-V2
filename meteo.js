@@ -169,8 +169,9 @@
   return true;
  }
  function toggleLamp(){return CasaMeteoCore.lampAction(window.CasaShelly,settings)}
- async function openMorningBlind({sunrise,sunset}={}){
-  const context=()=>({red:!host.hidden&&!document.hidden&&frame.contentDocument?.querySelector('main')?.dataset.nightPalette==='red',now:Date.now(),sunrise,sunset});
+ async function openMorningBlind({sunrise,sunset,timezone}={}){
+  let prefs={};try{prefs=CasaMeteoCore.preferences(JSON.parse(localStorage.getItem('casa-nl-meteo-v1')||'{}'))}catch{}
+  const context=()=>({red:!host.hidden&&!document.hidden&&frame.contentDocument?.querySelector('main')?.dataset.nightPalette==='red',now:Date.now(),sunrise,sunset,morningBlindStart:prefs.morningBlindStart||'06:00',timezone:window.CasaEnvironment?.getState().city?.timezone||timezone||'Europe/Lisbon'});
   return CasaMeteoCore.morningBlindAction(window.CasaShelly,()=>window.CasaMeteoBridge.bedroomBlind(),context);
  }
  function indoorSensors(){return window.CasaShelly?.sensorEntries?.()||[]}

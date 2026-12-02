@@ -1849,3 +1849,11 @@ main.focus-view{overflow-y:auto;flex-direction:column;justify-content:flex-start
 .focus-view .hero .meteo-activity[data-has-more=true]{position:relative;box-sizing:border-box;padding-right:40px}
 .focus-view .meteo-activity-more{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:21;display:grid;place-items:center;box-sizing:border-box;width:30px;height:30px;min-width:30px;min-height:30px;margin:0;padding:0;border:1px solid #ffffff40;border-radius:50%;color:inherit;font-family:inherit;font-size:24px;line-height:1;cursor:pointer;appearance:none;-webkit-appearance:none}
 .focus-view .meteo-activity-more:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+/* Same visible track and thumb as the plan's size sliders. */
+.settings label.meteo-range-setting { flex-direction:column;align-items:stretch;gap:6px; }
+.settings input.meteo-range[type="range"] { display:block;flex:none;width:100%;max-width:none;min-height:44px;height:44px;margin:0;padding:0;border:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer; }
+.settings input.meteo-range::-webkit-slider-runnable-track { height:7px;border-radius:8px;background:#dce8da; }
+.settings input.meteo-range::-webkit-slider-thumb { -webkit-appearance:none;width:27px;height:27px;margin-top:-10px;border:4px solid #fff;border-radius:50%;background:#426e8c;box-shadow:0 0 0 1px #b4ccb6; }
+.settings input.meteo-range::-moz-range-track { height:7px;border-radius:8px;background:#dce8da; }
+.settings input.meteo-range::-moz-range-thumb { box-sizing:border-box;width:27px;height:27px;border:4px solid #fff;border-radius:50%;background:#426e8c;box-shadow:0 0 0 1px #b4ccb6; }

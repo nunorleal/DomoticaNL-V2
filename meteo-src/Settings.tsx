@@ -242,8 +242,14 @@ export function Settings({
           {value.nightUntilBlindOpen && <p role="status">{!blind?.configured ? "Associe o estore do quarto principal nas definições da Casa NL para permitir a saída automática." : !blind.ready ? "A aguardar uma leitura atual do estore; dados antigos ou indisponíveis não libertam o modo." : `Estore do quarto principal: ${blind.position}%.`}</p>}
           <p>Este check prolonga o modo noturno ou vermelho depois do fim do horário. A abertura confirmada a 100% do estore do quarto principal também desliga o vermelho quando o estore é aberto fora da MeteoNL.</p>
           <label>
+            Mostrar «Abrir estore» a partir das
+            <input aria-label="Mostrar botão Abrir estore a partir das" type="time" value={value.morningBlindStart} onChange={e => set("morningBlindStart", e.target.value || "06:00")} />
+          </label>
+          <p>Hora local da cidade escolhida. O botão aparece no modo vermelho, até ao pôr do sol, quando o estore está totalmente fechado e com uma leitura atual.</p>
+          <label className="meteo-range-setting">
             Escurecimento · {value.dim}%
             <input
+              className="meteo-range"
               aria-label="Escurecimento"
               type="range"
               min="25"

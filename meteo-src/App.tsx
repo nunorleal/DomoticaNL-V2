@@ -264,13 +264,13 @@ export default function App() {
         ),
       )
     : 0;
-  const showMorningBlind = !!bridge?.openMorningBlind && !open && morningBlindVisible({red,now,sunrise,sunset},blind);
+  const showMorningBlind = !!bridge?.openMorningBlind && !open && morningBlindVisible({red,now,sunrise,sunset,morningBlindStart:prefs.morningBlindStart,timezone:tz},blind);
   useEffect(() => { if (!showMorningBlind) { setBlindSent(false); setBlindMessage(""); } }, [showMorningBlind]);
   async function openMorningBlind() {
     if (blindClickLock.current || blindSent || !showMorningBlind) return;
     blindClickLock.current = true; setBlindSending(true); setBlindMessage("");
     try {
-      const accepted = await bridge.openMorningBlind({sunrise,sunset});
+      const accepted = await bridge.openMorningBlind({sunrise,sunset,timezone:tz});
       setBlindSent(accepted === true);
       if(accepted===true)requestMorning();
       setBlindMessage(accepted ? "Pedido aceite. A aguardar a posição do estore." : "Não foi possível confirmar a abertura. Verifique a ligação e tente novamente.");

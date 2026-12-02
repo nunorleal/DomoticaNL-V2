@@ -15,7 +15,7 @@
   const choices={redSchedule:['night','custom'],nightPalette:['color','red'],night:['auto','on','off'],temp:['C','F'],wind:['kmh','ms','mph'],demo:['auto','sunny','cold','night','rain','storm','fog','sunset']};
   const booleans=['seconds','clock12','animations','dynamic','nightUntilBlindOpen','activityEnabled'];const result={};
   for(const [k,v]of Object.entries(value)){
-   const valid=k==='activityDevices'?Array.isArray(v)&&new Set(v).size===v.length&&v.every(id=>['heater','dehumidifier','washer','dishwasher','tv','ev','playstation','soundbar','vodafone','unifi','monitor','apollo','terramaster','blackdrive','boiler','hob','oven','christmasTree'].includes(id)):k==='indoorSensor'?typeof v==='string'&&/^[a-z][a-z0-9:-]{0,63}$/.test(v):k==='focusSeconds'?[0,15,30,60,120,300].includes(v):booleans.includes(k)?typeof v==='boolean':choices[k]?choices[k].includes(v):['start','end','redStart','redEnd'].includes(k)?typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v):['dim','effects','cold'].includes(k)?Number.isFinite(v)&&v>=(k==='cold'?-30:0)&&v<=(k==='cold'?40:100):false;
+   const valid=k==='activityDevices'?Array.isArray(v)&&new Set(v).size===v.length&&v.every(id=>['heater','dehumidifier','washer','dishwasher','tv','ev','playstation','soundbar','vodafone','unifi','monitor','apollo','terramaster','blackdrive','boiler','hob','oven','christmasTree'].includes(id)):k==='indoorSensor'?typeof v==='string'&&/^[a-z][a-z0-9:-]{0,63}$/.test(v):k==='focusSeconds'?[0,15,30,60,120,300].includes(v):booleans.includes(k)?typeof v==='boolean':choices[k]?choices[k].includes(v):['start','end','redStart','redEnd','morningBlindStart'].includes(k)?typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v):['dim','effects','cold'].includes(k)?Number.isFinite(v)&&v>=(k==='cold'?-30:0)&&v<=(k==='cold'?40:100):false;
    if(!valid)throw Error('Preferências MeteoNL inválidas.');result[k]=v;
   }return result;
  }
@@ -24,8 +24,17 @@
   const configured=!!binding,ready=!!(configured&&health==='ready'&&reading?.online&&!reading.error&&!reading.missing&&!reading.errors?.length&&reading.hasCover&&reading.calibrated===true&&Number.isFinite(reading.position)&&reading.position>=0&&reading.position<=100&&Number.isFinite(reading.fetchedAt)&&now>=reading.fetchedAt&&now-reading.fetchedAt<=45000);
   return {configured,ready,open:ready&&reading.position===100,position:ready?reading.position:null};
  }
- function morningBlindVisible({red=false,now,sunrise,sunset},blind){
-  return red===true&&Number.isFinite(now)&&Number.isFinite(sunrise)&&Number.isFinite(sunset)&&sunrise<sunset&&sunset-sunrise<86400000&&now>=sunrise&&now<sunset&&blind?.ready===true&&blind.position===0;
+ function morningBlindVisible({red=false,now,sunrise,sunset,morningBlindStart,timezone='Europe/Lisbon'},blind){
+  if(!(red===true&&Number.isFinite(now)&&Number.isFinite(sunrise)&&Number.isFinite(sunset)&&sunrise<sunset&&sunset-sunrise<86400000&&now<sunset&&blind?.ready===true&&blind.position===0))return false;
+  // Older callers retain the sunrise rule; current apps supply the chosen local time.
+  if(morningBlindStart===undefined)return now>=sunrise;
+  if(typeof morningBlindStart!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(morningBlindStart))return false;
+  try{
+   const parts=new Intl.DateTimeFormat('en-GB',{timeZone:timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+   const minutes=Number(parts.find(p=>p.type==='hour').value)*60+Number(parts.find(p=>p.type==='minute').value);
+   const [hour,minute]=morningBlindStart.split(':').map(Number);
+   return minutes>=hour*60+minute;
+  }catch{return false}
  }
  async function morningBlindAction(api,snapshot,context){
   if(!api||api.isBusy()||api.hasUnsavedChanges()||!morningBlindVisible(context(),snapshot()))return false;
