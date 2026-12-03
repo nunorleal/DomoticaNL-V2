@@ -78,7 +78,6 @@ export function WeatherIcon({
           d="M21 49a12 12 0 0 1 0-24 17 17 0 0 1 32-5 14 14 0 1 1 6 29Z"
           transform={night ? "translate(5 15) scale(.88)" : sunBehindCloud ? "translate(11 18) scale(.88)" : "translate(3 0)"}
           fill={`url(#${id}c)`}
-          opacity={night ? .9 : 1}
         /></g>
       )}
       {(rain || storm) && (

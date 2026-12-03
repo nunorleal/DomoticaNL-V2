@@ -147,7 +147,7 @@ test('a confirmed daytime opening releases red without the morning button or hol
  assert.equal(m(state,{...day,now:300,blindPosition:0}).red,true);
 });
 
-test('opening at night ends red for the current schedule, preserving colour night',()=>{
+test('confirmed opening before sunrise restores normal presentation until sunset',()=>{
  const {bedsideMode:m}=require('../meteo-core.js');
  const night={night:true,red:true,now:10,sunrise:100,sunset:300};
  assert.equal(m(null,{...night,blindOpen:true,blindPosition:100}).red,true);
@@ -156,9 +156,23 @@ test('opening at night ends red for the current schedule, preserving colour nigh
  assert.equal(state.red,true);
  state=m(JSON.parse(JSON.stringify(state)),{...night,now:30,blindOpen:true,blindPosition:100});
  assert.equal(state.red,false);
- assert.equal(state.night,true);
+ assert.equal(state.night,false);
  state=m(state,{...night,now:40,blindPosition:30});
  assert.equal(state.red,false);
  state=m(state,{...night,now:70,red:false});
  assert.equal(m(state,{...night,now:300,blindPosition:30}).red,true);
 });
+
+ test('normal presentation survives reload, schedule changes and a closed blind until sunset',()=>{
+ const {bedsideMode:m}=require('../meteo-core.js'),c={enabled:true,night:true,red:true,now:10,sunrise:100,sunset:300};
+ let s=m(null,{...c,blindPosition:0});
+ s=m(s,{...c,now:20,blindPosition:99});assert.equal(s.red,true);assert.equal(s.night,true);
+ s=m(s,{...c,now:30,blindOpen:true,blindPosition:100});assert.equal(s.red,false);assert.equal(s.night,false);
+ for(const now of [40,110,200]){s=m(JSON.parse(JSON.stringify(s)),{...c,now,red:false,blindPosition:0});assert.equal(s.red,false);assert.equal(s.night,false)}
+ s=m(s,{...c,now:300,blindPosition:0});assert.equal(s.red,true);assert.equal(s.night,true);
+ });
+ test('confirmed physical opening also releases a manually selected red mode before sunrise',()=>{
+ const {bedsideMode:m}=require('../meteo-core.js'),c={night:true,red:false,now:10,sunrise:100,sunset:300};
+ let s=m(null,{...c,blindPosition:0});s=m(s,{...c,now:20,blindOpen:true,blindPosition:100,morningRequested:true});
+ assert.equal(s.red,false);assert.equal(s.night,false);
+ });

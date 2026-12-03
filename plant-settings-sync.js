@@ -59,14 +59,28 @@
     return null;
   }
 
-  function createSync({house, read, write, apply, report, storage, positions = false, preferences}) {
+
+  function presenceConfiguration(v){
+    if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!['host','site','hostName','siteName','people'].includes(k)))return null;
+    if(!['host','site'].every(k=>typeof v[k]==='string'&&v[k].length>0&&v[k].length<=256)||!Array.isArray(v.people)||v.people.length!==3)return null;
+    const people=[];
+    for(const p of v.people){
+      if(!p||Object.keys(p).some(k=>!['name','address','mac'].includes(k))||typeof p.name!=='string'||p.name.length>32||typeof p.address!=='string'||p.address.length>64||typeof p.mac!=='string'||p.mac.length>32)return null;
+      if(p.address&&!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(p.address)&&!/^(?:[a-f\d]{2}[:-]){5}[a-f\d]{2}$/i.test(p.address))return null;
+      if(p.mac&&!/^(?:[a-f\d]{2}:){5}[a-f\d]{2}$/i.test(p.mac))return null;
+      people.push({name:p.name,address:p.address,mac:p.mac});
+    }
+    return {host:v.host,site:v.site,hostName:typeof v.hostName==='string'?v.hostName.slice(0,256):'',siteName:typeof v.siteName==='string'?v.siteName.slice(0,256):'',people};
+  }
+
+  function createSync({house, read, write, apply, report, storage, positions = false, preferences, revisioned = false, initial, now = Date.now}) {
     const supported = positions ? devices : controls[house];
     const field = preferences ? 'value' : positions ? 'position' : 'shown';
     const label = preferences ? 'definições' : positions ? 'posições' : 'checks';
     const normalize = (name, value) => preferences ? preferences.normalize(name, value)
       : positions ? validatePosition(house, name, value) : typeof value === 'boolean' ? value : null;
     let account = null, currentRun = null;
-    let pending = new Map();
+    let pending = new Map(), lastChange = 0;
     const queuePrefix = preferences ? 'casa-plant-preferences-pending:'
       : positions ? 'casa-plant-positions-pending:' : 'casa-plant-pending:';
     const key = () => queuePrefix + house + ':' + account.user;
@@ -89,7 +103,7 @@
         while (account === active && pending.size) {
           const batch = [...pending];
           await write(active, batch.map(([setting, value]) => ({
-            owner_id: active.user, house, setting, [field]: value[field]
+            owner_id: active.user, house, setting, [field]: value[field], ...(revisioned?{changed_at:value.changed_at||0}:{})
           })));
           if (account !== active) return;
           for (const [setting, value] of batch) {
@@ -98,7 +112,16 @@
           saveQueue();
         }
         if (account !== active) return;
-        const rows = await read(active);
+        let rows = await read(active);
+        if(account!==active)return;
+        if(initial){
+          const existing=new Set(rows.map(r=>r.setting)),seed=[];
+          for(const [setting,raw]of Object.entries(initial()||{})){
+            const value=normalize(setting,raw);
+            if(known(setting)&&value!==null&&!existing.has(setting)&&!pending.has(setting))seed.push({owner_id:active.user,house,setting,[field]:value,...(revisioned?{changed_at:0}:{})});
+          }
+          if(seed.length){await write(active,seed,true);if(account!==active)return;rows=await read(active)}
+        }
         if (account !== active) return;
         for (const {setting, [field]: raw} of rows) {
           const value = normalize(setting, raw);
@@ -131,7 +154,7 @@
         const saved = JSON.parse(storage.getItem(key()));
         for (const [setting, entry] of Object.entries(saved || {})) {
           const value = normalize(setting, entry?.[field]);
-          if (known(setting) && value !== null) pending.set(setting, {[field]: value});
+          if (known(setting) && value !== null) pending.set(setting, {[field]: value,...(revisioned?{changed_at:Number.isSafeInteger(entry.changed_at)?entry.changed_at:0}:{})});
         }
       } catch { /* Start without a queue. */ }
       report('A sincronizar ' + label + '…');
@@ -142,13 +165,52 @@
       if (!account || !known(setting)) return;
       const clean = normalize(setting, value);
       if (clean === null) return;
-      pending.set(setting, {[field]: clean});
+      lastChange=Math.max(now(),lastChange+1);
+      pending.set(setting, {[field]: clean,...(revisioned?{changed_at:lastChange}:{})});
       saveQueue();
       report('A enviar alteração…');
       if (currentRun === account) account.resend = true;
       else void sync();
     }
     return {connect, change, sync};
+  }
+
+
+  function stored(storage,key){try{return JSON.parse(storage.getItem(key))}catch{return null}}
+  function initialChecks(house,storage){
+    const p=house==='t2'?'casa-nl-':'casa-leal-',map={
+      'energy-banner':p+'show-energy-banner'+(house==='t2'?'':'-v1'),'ev-banner':p+'show-ev-banner'+(house==='t2'?'':'-v1'),
+      'blind-bars':p+'show-blind-bars'+(house==='t2'?'':'-v1'),cats:p+'show-cats-v1',
+      'room-labels':house==='t2'?'casa-nl-show-banners':'casa-nova-labels-v1','sensor-readings':p+'show-sensor-readings'+(house==='t2'?'':'-v1'),
+      'blind-banners':p+'show-blind-banners'+(house==='t2'?'':'-v1'),'media-icons':'casa-nl-show-console-icons',
+      heater:p+'show-heater'+(house==='t2'?'':'-v1'),dehumidifier:p+'show-dehumidifier'+(house==='t2'?'':'-v1')};
+    const out={};for(const [name,key]of Object.entries(map)){const v=stored(storage,key);if(typeof v==='boolean')out[name]=v}
+    const tree=stored(storage,p+'christmas-tree-v1');if(typeof tree?.shown==='boolean')out['christmas-tree']=tree.shown;
+    return out;
+  }
+  function initialPositions(house,storage){
+    const p=house==='t2'?'casa-nl-':'casa-leal-',out={};
+    for(const name of ['heater','dehumidifier','christmas-tree']){const v=stored(storage,p+name+(name==='christmas-tree'?'-v1':'-layout-v1'));if(v)out[name]=name==='christmas-tree'?v.position:v}
+    if(house==='t2'){const garage=stored(storage,p+'basement-layout-v1');for(const [name,id]of Object.entries(garageItems))if(garage?.[id])out[name]=garage[id]}
+    return out;
+  }
+  function initialPreferences(house,window,storage){
+    const duplex=house==='duplex',p=duplex?'casa-leal-':'casa-nl-',out={};
+    const rules=stored(storage,p+'presence-rules-v1');if(rules)try{out['presence-rules']=window.CasaPresenceRulesCore.validate(rules)}catch{}
+    const tree=stored(storage,p+'christmas-tree-v1');if(typeof tree?.automaticPresence==='boolean')out['christmas-tree-presence']=tree.automaticPresence;
+    const meteo=stored(storage,'casa-nl-meteo-v1');if(meteo)out['meteo-settings']=meteo;
+    const env=stored(storage,duplex?'casa-nova-environment-v1':p+'environment-v1');if(env?.mode)out['environment-mode']=env.mode;if(env?.city)out['weather-city']=env.city;
+    const screen=stored(storage,(duplex?'casa-nova-':p)+'screensaver-v1');if(screen)out['screensaver-delay']=screen.seconds;
+    const scale=stored(storage,p+(duplex?'banner-scale-v1':'room-power-scale-v1'));if(scale!==null)out['banner-scale']=scale;
+    const tariff=stored(storage,'casa-nl-electricity-tariffs-v1');if(tariff)out['energy-tariff']=tariff;
+    for(const setting of ['media-labels','office-labels']){const v=stored(storage,'casa-nl-'+setting.replace('-labels','-device-labels-v1'));if(!duplex&&v!==null)out[setting]=v}
+    const config=stored(storage,duplex?p+'shelly-setup-v1':'casa-nl-shelly-cloud-v1'),shelly=duplex?window.CasaShellySetup:window.CasaShelly;
+    if(config){try{out['shelly-config']=shelly?.sharedConfiguration(config)}catch{}if(config.disabledShellys)out['shelly-disabled']=config.disabledShellys}
+    const presence=window.CasaPresence?.sharedConfiguration?.();if(presence)out['presence-config']=presence;
+    const names=stored(storage,duplex?p+'room-names-v1':p+'room-layout-v1');if(names)for(const [id,value]of Object.entries(names)){const name=duplex?value:value?.name;if(typeof name==='string')out['room-name:'+id]=name}
+    if(duplex){for(const [kind,key]of Object.entries({room:'casa-nova-room-label-layout-v1',sensor:p+'sensor-layout-v1',alarm:p+'alarm-layout-v1',fan:p+'fan-layout-v1',ev:p+'ev-layout-v1'})){const positions=stored(storage,key);if(positions)for(const [floor,rooms]of Object.entries(positions))for(const [room,value]of Object.entries(rooms||{}))out['banner-position:'+kind+':'+floor+':'+room]=value}}
+    else{const rooms=stored(storage,p+'room-layout-v1');if(rooms)for(const [id,r]of Object.entries(rooms))out['banner-position:room:'+id]={x:r.lx,y:r.ly}}
+    return out;
   }
 
   function mount(house, document, window) {
@@ -177,17 +239,17 @@
     };
     const transport = (table, field) => ({
       async read({client}) {
-        const {data, error} = await client.from(table).select('setting,' + field).eq('house', house);
+        const {data, error} = await client.from(table).select('setting,' + field + ',changed_at').eq('house', house);
         if (error) throw error;
         return data || [];
       },
-      async write({client}, batch) {
-        const {error} = await client.from(table).upsert(batch, {onConflict: 'owner_id,house,setting'});
+      async write({client}, batch, seed=false) {
+        const {error} = await client.from(table).upsert(batch, {onConflict: 'owner_id,house,setting',ignoreDuplicates:seed});
         if (error) throw error;
       }
     });
     const checks = createSync({
-      house, storage, ...transport('casa_plant_settings', 'shown'),
+      house, storage, revisioned:true, initial:()=>initialChecks(house,storage), ...transport('casa_plant_settings', 'shown'),
       apply(setting, shown) {
         const node = nodes.get(setting);
         if (!node || checked(node) === shown) return;
@@ -198,7 +260,7 @@
       report: statusMessage()
     });
     const positions = createSync({
-      house, storage, positions: true, ...transport('casa_plant_positions', 'position'),
+      house, storage, positions: true, revisioned:true, initial:()=>initialPositions(house,storage), ...transport('casa_plant_positions', 'position'),
       apply(setting, position) {
         if (Object.hasOwn(garageItems, setting)) {
           window.CasaBasementLayout?.applySharedPosition(garageItems[setting], position);
@@ -229,6 +291,7 @@
     group.addEventListener('click', event => record(event.target.closest('button[role="checkbox"]')));
     window.addEventListener('online', sync);
     window.addEventListener('pageshow', sync);
+    window.addEventListener('focus', sync);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
     window.setInterval(() => { if (!document.hidden) void sync(); }, 10000);
     return {connect, sync};
@@ -241,7 +304,7 @@
     let applying = false;
     const meteoCore = window.CasaMeteoCore;
     const rangeId = duplex ? 'banner-scale' : 'room-power-size';
-    const staticNames = ['shelly-disabled','shelly-config','environment-mode','screensaver-delay','banner-scale','weather-city','meteo-settings','energy-tariff','media-labels','office-labels'];
+    const staticNames = ['shelly-disabled','shelly-config','environment-mode','screensaver-delay','banner-scale','weather-city','meteo-settings','energy-tariff','media-labels','office-labels','christmas-tree-presence','presence-config','presence-rules'];
     const roomPrefix = 'room-name:';
     const bannerPrefix = 'banner-position:';
     const timerPrefix = 'timer-preset:';
@@ -263,6 +326,9 @@
     function normalize(name, value) {
       if (!known(name)) return null;
       try {
+        if(name==='christmas-tree-presence')return typeof value==='boolean'?value:null;
+        if(name==='presence-rules')return window.CasaPresenceRulesCore.validate(value);
+        if(name==='presence-config')return presenceConfiguration(value);
         if (name === 'shelly-config') {
           if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
           return shelly?.sharedConfiguration(value) ?? null;
@@ -302,7 +368,13 @@
       catch { return {}; }
     }
     function apply(setting, value) {
-      if (setting === 'shelly-disabled') {
+      if(setting==='christmas-tree-presence'){
+        window.CasaChristmasTree?.applySharedAutomation(value);
+      }else if(setting==='presence-config'){
+        window.CasaPresence?.applySharedConfiguration(value);
+      }else if (setting === 'presence-rules') {
+        window.CasaPresenceRules?.applyShared(value);
+      }else if (setting === 'shelly-disabled') {
         shelly?.applySharedDisabled(value);
       } else if (setting === 'shelly-config') {
         shelly?.applySharedConfiguration(value);
@@ -350,7 +422,7 @@
       }
     }
     const sync = createSync({
-      house, storage, preferences:{known,normalize}, ...transport('casa_plant_preferences','value'),
+      house, storage, revisioned:true, initial:()=>initialPreferences(house,window,storage), preferences:{known,normalize}, ...transport('casa_plant_preferences','value'),
       apply(setting, value) {
         applying = true;
         try { apply(setting, value); }
@@ -367,5 +439,5 @@
     return sync;
   }
 
-  return {createSync, mount, equal};
+  return {createSync, mount, equal, presenceConfiguration};
 });

@@ -107,6 +107,7 @@
   if(fromFloor)window.dispatchEvent(new Event('meteofloorreturn'));
  }
  const activityTargets={
+  christmasTree:()=>[0,window.CasaChristmasTree?.open],
   tv:()=>[0,()=>window.CasaMedia.open('tv')],
   playstation:()=>[0,()=>window.CasaMedia.open('playstation')],
   soundbar:()=>[0,()=>window.CasaMedia.open('soundbar')],
@@ -151,9 +152,26 @@
  });
  window.addEventListener('meteosettingsopen',loadFrame);
  function settings(){if(!host.hidden)home(false);document.getElementById('open-shelly').click()}
+ function openPresenceSettings(){
+  if(host.hidden||!window.CasaPresence?.openSettings)return false;
+  returnToMeteo=true;
+  setMeteoVisible(false);
+  window.CasaPresence.openSettings();
+  return true;
+ }
+ function openIndoorSensor(){
+  const id=selectedIndoorSensor();
+  if(host.hidden||!indoorSensors().some(sensor=>sensor.id===id&&sensor.configured))return false;
+  const floor=id==='cellar'?-1:0;
+  home(false);
+  if(window.CasaFloors.current()!==floor)window.CasaFloors.show(floor);
+  selectRoom(id);
+  return true;
+ }
  function toggleLamp(){return CasaMeteoCore.lampAction(window.CasaShelly,settings)}
- async function openMorningBlind({sunrise,sunset}={}){
-  const context=()=>({red:!host.hidden&&!document.hidden&&frame.contentDocument?.querySelector('main')?.dataset.nightPalette==='red',now:Date.now(),sunrise,sunset});
+ async function openMorningBlind({sunrise,sunset,timezone}={}){
+  let prefs={};try{prefs=CasaMeteoCore.preferences(JSON.parse(localStorage.getItem('casa-nl-meteo-v1')||'{}'))}catch{}
+  const context=()=>({red:!host.hidden&&!document.hidden&&frame.contentDocument?.querySelector('main')?.dataset.nightPalette==='red',now:Date.now(),sunrise,sunset,morningBlindStart:prefs.morningBlindStart||'06:00',timezone:window.CasaEnvironment?.getState().city?.timezone||timezone||'Europe/Lisbon'});
   return CasaMeteoCore.morningBlindAction(window.CasaShelly,()=>window.CasaMeteoBridge.bedroomBlind(),context);
  }
  function indoorSensors(){return window.CasaShelly?.sensorEntries?.()||[]}
@@ -163,6 +181,8 @@
   if(!indoorSensors().some(sensor=>sensor.id===id&&sensor.configured))return false;
   let previous={};try{previous=CasaMeteoCore.preferences(JSON.parse(localStorage.getItem('casa-nl-meteo-v1')||'{}'))}catch{}
   const next=CasaMeteoCore.preferences({...previous,indoorSensor:id});chosenIndoorSensor=id;try{localStorage.setItem('casa-nl-meteo-v1',JSON.stringify(next))}catch{}
+  window.dispatchEvent(new CustomEvent('housepreferencechange',{detail:{setting:'meteo-settings',value:next}}));
+  window.dispatchEvent(new CustomEvent('sharedmeteopreferences',{detail:{indoorSensor:id}}));
   refreshIndoorSensor(id);return true;
  }
  function refreshIndoorSensor(id=selectedIndoorSensor()){if(!indoorSensors().some(sensor=>sensor.id===id&&sensor.configured))return;window.CasaShelly?.ensureFresh(id)}
@@ -170,8 +190,11 @@
   appVersion:()=>document.querySelector('meta[name="application-version"]')?.content,
   visible:()=>!host.hidden,preferences:CasaMeteoCore.preferences,ready,open,openFloor,home:()=>home(),settings,openMeteoSettings,settingsTarget:()=>document.getElementById('meteo-settings-content'),toggleLamp,openMorningBlind,
   activityDevices:()=>window.CasaMeteoActivity?.devices()||[],
-  openActivityDevice,
+  openActivityDevice,openIndoorSensor,openPresenceSettings,
   activitySnapshot:()=>window.CasaMeteoActivity?.snapshot()||[],
+  openPresenceHistory:id=>{if(!host.hidden)window.CasaPresenceHistoryView?.open(id,{trigger:frame,red:frame.contentDocument?.querySelector('main')?.dataset.nightPalette==='red'})},
+  presenceSnapshot:()=>window.CasaPresence?.snapshot?.()||[],
+  openSensorHistory:()=>{window.CasaSensorHistoryView?.open(selectedIndoorSensor(),undefined,frame,{red:frame.contentDocument?.querySelector('main')?.dataset.nightPalette==='red'});},
   indoorSensors,selectIndoorSensor,
   bedroomClimate:()=>CasaMeteoCore.indoorClimate(selectedIndoorSensor(),indoorSensors(),id=>window.CasaShelly?.sensorReading(id)),
   realTemperature:()=>CasaMeteoCore.realTemperature(window.CasaShelly?.sensorBinding('balcony'),window.CasaShelly?.sensorReading('balcony')),

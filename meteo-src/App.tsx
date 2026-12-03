@@ -2,12 +2,13 @@ import { StormAtmosphere } from "./StormAtmosphere";
 import { ScreenRain } from "./ScreenRain";
 import { bridge, openCasaSettings } from "./bridge";
 import { ActivityDevices, type ActivityRow } from "./ActivityDevices";
+import { HomePresence, type HomePerson } from "./HomePresence";
 import { BedroomClimate } from "./BedroomClimate";
 import { RealTemperature } from "./RealTemperature";
 import { useBedsideMode } from "./useBedsideMode";
 import { useShellyLamp } from "./useShellyLamp";
 import { assetUrl } from "./assets";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { redActive, morningBlindVisible } from "../meteo-core.js";
 import { useFocusView } from "./useFocusView";
 import {
@@ -223,13 +224,9 @@ export default function App() {
     (prefs.night === "auto" &&
       isNightSchedule(localMinutes, prefs.start, prefs.end));
   const scheduledRed = redActive(prefs, localMinutes, scheduledNight);
-  const { red, night, blind, requestMorning } = useBedsideMode(prefs, scheduledNight, scheduledRed, tz, {now,sunrise,sunset});
+  const { red, night, blind, requestMorning, cycleMode } = useBedsideMode(prefs, scheduledNight, scheduledRed, tz, {now,sunrise,sunset});
   const focus = useFocusView(prefs.focusSeconds, open || bridge?.visible() === false);
   useEffect(() => { if (focus.expanded) dismissFocus.current?.focus({ preventScroll: true }); }, [focus.expanded]);
-  useLayoutEffect(() => {
-    document.documentElement.classList.toggle("red-night", red);
-    return () => document.documentElement.classList.remove("red-night");
-  }, [red]);
   const scene =
     prefs.demo !== "auto"
       ? prefs.demo
@@ -263,13 +260,13 @@ export default function App() {
         ),
       )
     : 0;
-  const showMorningBlind = !!bridge?.openMorningBlind && !open && morningBlindVisible({red,now,sunrise,sunset},blind);
+  const showMorningBlind = !!bridge?.openMorningBlind && !open && morningBlindVisible({red,now,sunrise,sunset,morningBlindStart:prefs.morningBlindStart,timezone:tz},blind);
   useEffect(() => { if (!showMorningBlind) { setBlindSent(false); setBlindMessage(""); } }, [showMorningBlind]);
   async function openMorningBlind() {
     if (blindClickLock.current || blindSent || !showMorningBlind) return;
     blindClickLock.current = true; setBlindSending(true); setBlindMessage("");
     try {
-      const accepted = await bridge.openMorningBlind({sunrise,sunset});
+      const accepted = await bridge.openMorningBlind({sunrise,sunset,timezone:tz});
       setBlindSent(accepted === true);
       if(accepted===true)requestMorning();
       setBlindMessage(accepted ? "Pedido aceite. A aguardar a posição do estore." : "Não foi possível confirmar a abertura. Verifique a ligação e tente novamente.");
@@ -289,7 +286,8 @@ export default function App() {
         .slice(0, 7)
     : [];
   const activityRows: ActivityRow[] = prefs.activityEnabled ? (bridge?.activitySnapshot?.() || []).filter((row:ActivityRow)=>prefs.activityDevices.includes(row.id)) : [];
-  const activityLines = Math.ceil(activityRows.length / 2);
+  const peopleAtHome: HomePerson[] = bridge?.presenceSnapshot?.() || [];
+  const activityLines = Math.ceil((focus.expanded?Math.min(activityRows.length,2):activityRows.length) / 2);
   const stale = !!snapshot && now - snapshot.fetchedAt > 30 * 60000;
   const min = w
       ? Math.min(...days.map(({ i }) => w.daily.temperature_2m_min[i]))
@@ -319,7 +317,7 @@ export default function App() {
     setPrefs(s);
   }
   return (
-    <>
+    <div className={"meteo-app" + (red ? " red-night" : "")} data-meteo-theme={red ? "red" : night ? "color" : "day"}>
       <Landscape scene={scene} animate={motion} intensity={prefs.effects} />
       <div
         className={"night-veil " + (night ? "on" : "")}
@@ -377,9 +375,10 @@ export default function App() {
             </button>
             <button
               className={"icon-button " + (night ? "selected" : "")}
-              title="Modo de cabeceira"
+              title={red ? "Modo vermelho · mudar para normal" : night ? "Modo escuro · mudar para vermelho" : "Modo normal · mudar para escuro"}
               aria-label="Alternar modo de cabeceira"
-              onClick={() => update({ ...prefs, night: night ? "off" : "on" })}
+              aria-pressed={night}
+              onClick={cycleMode}
             >
               <Moon size={19} />
             </button>
@@ -406,7 +405,7 @@ export default function App() {
             Lâmpada: {lamp.error}
           </button>
         )}
-        <header className={["hero",bridge?.bedroomClimate?.()?.configured?"has-bedroom-climate":"",activityLines?"has-activity":""].filter(Boolean).join(" ")} data-activity-rows={activityLines}>
+        <header className={["hero",bridge?.bedroomClimate?.()?.configured?"has-bedroom-climate":"",activityLines?"has-activity":"",(peopleAtHome.length||bridge?.openPresenceHistory)?"has-home-presence":""].filter(Boolean).join(" ")} data-activity-rows={activityLines}>
           <div className="date">
             <span>{fmt(now, tz, { weekday: "long" })}</span>
             <p>
@@ -476,8 +475,9 @@ export default function App() {
                 : "—"}
             </span>
           </div>
+          <HomePresence rows={peopleAtHome} />
           <BedroomClimate unit={prefs.temp} now={now} />
-          <ActivityDevices rows={activityRows} onOpen={bridge?.openActivityDevice ? (id) => {
+          <ActivityDevices rows={activityRows} compact={focus.expanded} onShowAll={focus.wake} onOpen={bridge?.openActivityDevice ? (id) => {
             if (bridge.openActivityDevice(id)) focus.wake();
           } : undefined} />
           {prefs.demo !== "auto" && (
@@ -683,6 +683,6 @@ export default function App() {
       )}
       {!red && prefs.effects > 0 && (scene === "rain" || scene === "storm") && <ScreenRain animate={motion} intensity={prefs.effects} />}
       {red && <div className="night-red-filter" aria-hidden="true" style={{backgroundColor: `rgb(${Math.round(255 * (1 - prefs.dim / 500))}, ${Math.round(76 * (1 - prefs.dim / 500))}, ${Math.round(64 * (1 - prefs.dim / 500))})`}} />}
-    </>
+    </div>
   );
 }
