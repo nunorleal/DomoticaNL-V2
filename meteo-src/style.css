@@ -1581,9 +1581,9 @@ main.focus-view>:not(.hero,.focus-dismiss){display:none!important}
 .night-red-filter{position:fixed;inset:0;z-index:10000;pointer-events:none;mix-blend-mode:multiply}
 
 /* Red night: a black background and clear red foreground, without the old double dimming. */
-html.red-night,html.red-night body{background:#000}
+.meteo-app{min-height:100dvh}
+.meteo-app.red-night{background:#000;isolation:isolate}
 /* The tint must blend with an opaque black surface, including on iPad Safari. */
-.red-night #root{min-height:100dvh;background:#000;isolation:isolate}
 .red-night .landscape{display:none}
 .red-night .night-veil{display:none}
 .red-night main *{color:#fff!important}

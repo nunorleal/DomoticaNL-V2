@@ -32,3 +32,14 @@ test('chosen local morning time allows the button before sunrise and keeps all s
  assert.deepEqual(M.preferences({morningBlindStart:'07:30'}),{morningBlindStart:'07:30'});
  for(const value of ['24:00','7:30',null,7])assert.throws(()=>M.preferences({morningBlindStart:value}));
 });
+
+
+test('full morning opening before sunrise releases both red and dimming until sunset',()=>{
+ const {bedsideMode}=require('../meteo-core.js'),now=Date.UTC(2026,11,3,7,30),sunrise=Date.UTC(2026,11,3,7,40),sunset=Date.UTC(2026,11,3,17,10);
+ const context={enabled:true,night:true,red:true,now,sunrise,sunset};
+ let mode=bedsideMode(null,{...context,blindPosition:0});assert.equal(mode.red,true);
+ mode=bedsideMode(mode,{...context,morningRequested:true,blindPosition:40});assert.equal(mode.red,true);
+ mode=bedsideMode(mode,{...context,blindPosition:100,blindOpen:true});assert.equal(mode.red,false);assert.equal(mode.night,false);
+ mode=bedsideMode(mode,{...context,now:now+60000,blindPosition:null,blindOpen:false});assert.equal(mode.red,false);assert.equal(mode.night,false);
+ mode=bedsideMode(JSON.parse(JSON.stringify(mode)),{...context,now:now+120000,blindPosition:null});assert.equal(mode.red,false);assert.equal(mode.night,false);
+});

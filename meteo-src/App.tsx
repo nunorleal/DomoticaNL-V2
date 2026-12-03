@@ -8,7 +8,7 @@ import { RealTemperature } from "./RealTemperature";
 import { useBedsideMode } from "./useBedsideMode";
 import { useShellyLamp } from "./useShellyLamp";
 import { assetUrl } from "./assets";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { redActive, morningBlindVisible } from "../meteo-core.js";
 import { useFocusView } from "./useFocusView";
 import {
@@ -227,10 +227,6 @@ export default function App() {
   const { red, night, blind, requestMorning, cycleMode } = useBedsideMode(prefs, scheduledNight, scheduledRed, tz, {now,sunrise,sunset});
   const focus = useFocusView(prefs.focusSeconds, open || bridge?.visible() === false);
   useEffect(() => { if (focus.expanded) dismissFocus.current?.focus({ preventScroll: true }); }, [focus.expanded]);
-  useLayoutEffect(() => {
-    document.documentElement.classList.toggle("red-night", red);
-    return () => document.documentElement.classList.remove("red-night");
-  }, [red]);
   const scene =
     prefs.demo !== "auto"
       ? prefs.demo
@@ -321,7 +317,7 @@ export default function App() {
     setPrefs(s);
   }
   return (
-    <>
+    <div className={"meteo-app" + (red ? " red-night" : "")} data-meteo-theme={red ? "red" : night ? "color" : "day"}>
       <Landscape scene={scene} animate={motion} intensity={prefs.effects} />
       <div
         className={"night-veil " + (night ? "on" : "")}
@@ -687,6 +683,6 @@ export default function App() {
       )}
       {!red && prefs.effects > 0 && (scene === "rain" || scene === "storm") && <ScreenRain animate={motion} intensity={prefs.effects} />}
       {red && <div className="night-red-filter" aria-hidden="true" style={{backgroundColor: `rgb(${Math.round(255 * (1 - prefs.dim / 500))}, ${Math.round(76 * (1 - prefs.dim / 500))}, ${Math.round(64 * (1 - prefs.dim / 500))})`}} />}
-    </>
+    </div>
   );
 }
