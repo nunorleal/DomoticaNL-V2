@@ -41,7 +41,6 @@
 #settings-dialog .presence-rule-segment button[data-action=on][aria-checked=true]{background:#d9efdf;color:#1b713a}
 #settings-dialog .presence-rule-segment button[data-action=off][aria-checked=true]{background:#f8dfdc;color:#aa3934}
 #settings-dialog .presence-rule-segment button:focus-visible{outline:2px solid #426e8c;outline-offset:1px}
-.presence-rule-table .presence-rule-readonly{font-size:11px;color:#81919d;text-align:center}
 .presence-rule-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;padding:0!important;border:0!important}
 .presence-rule-status{min-height:1.5em}
 @media(max-width:450px){.presence-rule-table{font-size:11px;min-width:320px}.presence-rule-table .presence-rule-name-col{width:40%}#settings-dialog .presence-rule-segment{gap:1px}#settings-dialog .presence-rule-segment button{width:24px;min-width:24px;flex-basis:24px}.presence-rule-name{gap:6px}.presence-rule-table thead th{font-size:10px}.presence-rule-settings .presence-rule-legend{font-size:10px}}

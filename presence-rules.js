@@ -101,14 +101,13 @@
  }
  order.addEventListener('change',arrange);
  function paint(){
-  if(dirty)return;const all=devices(),legacy=legacyTree(),signature=JSON.stringify([settings,legacy,all.map(d=>[d.target,d.name,d.roomLabel,d.typeLabel,d.readOnly])]);if(signature===painted)return;painted=signature;enabled.checked=settings.enabled;for(const body of [...list.tBodies])body.remove();notices.replaceChildren();
-  if(!all.length){const p=document.createElement('p');p.textContent='Associa os Shelly nas definições de equipamentos para escolher as ações.';notices.append(p)}
+  if(dirty)return;const all=devices().filter(item=>!item.readOnly),legacy=legacyTree(),signature=JSON.stringify([settings,legacy,all.map(d=>[d.target,d.name,d.roomLabel,d.typeLabel,d.readOnly])]);if(signature===painted)return;painted=signature;enabled.checked=settings.enabled;for(const body of [...list.tBodies])body.remove();notices.replaceChildren();
+  if(!all.length){const p=document.createElement('p');p.textContent='Associa um Shelly com saída de ligar/desligar para configurar ações de presença.';notices.append(p)}
   for(const item of all){
    const row=document.createElement('tr');row.className='presence-rule-device';row.dataset.target=item.target;row.dataset.name=item.name;row.dataset.room=item.roomLabel;row.dataset.type=item.typeLabel;row.dataset.editable=String(!item.readOnly);if(isTree(item))row.dataset.tree='true';
    const cell=document.createElement('th');cell.scope='row';cell.title=item.name;
    const title=document.createElement('span');title.className='presence-rule-name';title.innerHTML=icon(item);const name=document.createElement('span');name.textContent=item.role==='light'?'Iluminação':item.name;title.append(name);cell.append(title);
    const badge=document.createElement('span');badge.className='presence-rule-badge presence-rule-sr';cell.append(badge);row.append(cell);
-   if(item.readOnly){const td=document.createElement('td');td.colSpan=2;td.className='presence-rule-readonly';td.textContent=item.role==='cover'?'Sem ação de ligar/desligar':'Só leitura';td.title='Esta associação não dispõe de um comando nativo de ligar/desligar neste menu.';row.append(td);list.append(row);continue}
    for(const [when,text]of [['away','Quando a casa fica vazia'],['home','Quando alguém regressa']]){
     const td=document.createElement('td'),group=document.createElement('div');group.className='presence-rule-segment';group.dataset.when=when;group.setAttribute('role','radiogroup');group.setAttribute('aria-label',text+' · '+item.name);
     for(const [value,symbol,label]of actions){const button=document.createElement('button');button.type='button';button.dataset.action=value;button.setAttribute('role','radio');button.setAttribute('aria-label',label+' · '+text+' · '+item.name);button.title=label;const glyph=document.createElement('span');glyph.setAttribute('aria-hidden','true');glyph.textContent=symbol;button.append(glyph);group.append(button)}

@@ -26,8 +26,9 @@ def build(src,house):
  assert(table.querySelectorAll('.presence-rule-meta').length===0,'no repeated room/type subtitles');
  assert(table.querySelectorAll('.presence-rule-icon').length===table.querySelectorAll('.presence-rule-device').length,'one icon per device');
  assert(find('Caldeira Bosch').dataset.editable==='true','boiler included');
- assert(find('Placa de indução').dataset.editable==='false'&&!find('Placa de indução').querySelector('[role=radio]'),'EM never has fake actions');
- assert([...box.querySelectorAll('.presence-rule-device')].some(r=>r.dataset.type==='Sensores'&&r.dataset.editable==='false'),'sensors informative');
+ assert(!find('Placa de indução'),'read-only EM is hidden');
+ assert(![...box.querySelectorAll('.presence-rule-device')].some(r=>r.dataset.type==='Sensores'),'read-only sensors hidden');
+ assert([...box.querySelectorAll('.presence-rule-device')].every(r=>r.dataset.editable==='true'&&r.querySelectorAll('[role=radiogroup]').length===2),'only actionable devices are shown');
  assert(box.querySelector('[data-tree]').classList.contains('has-presence-rule'),'legacy tree visible and highlighted');
  assert(group(box.querySelector('[data-tree]'),'home').dataset.value==='on','legacy tree choice preserved');
  assert(!form.elements.enabled.checked,'rules disabled by default');

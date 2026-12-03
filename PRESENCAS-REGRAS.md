@@ -27,3 +27,7 @@ A configuração usa uma tabela contínua: Dispositivo, Quando a casa fica vazia
 Cada célula de ação é um radiogroup com três botões: — Não alterar, ✓ Ligar e ⏻ Desligar. Só a escolha selecionada tem fundo cinzento, verde ou vermelho. aria-checked e tabindex acompanham a seleção; setas, Home e End funcionam sem enviar comandos. Cada alteração exige Guardar regras; Cancelar alterações repõe a seleção guardada. A árvore conserva o comportamento e as guardas anteriores. Sensores e medidores sem comando continuam informativos.
 
 As regras, identidades, execução, sincronização e backup mantêm o mesmo formato. Verificação WebKit com dados/armazenamento/transportes fictícios nas duas casas em390×844 e768×1024: linhas48px, cabeçalho único de3colunas, ícone por dispositivo, uma seleção/fundo por grupo, teclado, ordenação/cancelamento, gravação e receção Supabase simuladas, entrada/saída, continuidade e substituição explícita do modo da árvore. Sem chamadas a equipamentos reais.
+
+## Apenas dispositivos com ações
+
+A tabela mostra exclusivamente equipamentos com saída nativa de ligar/desligar. Sensores, estores e medidores apenas de leitura são omitidos, juntamente com grupos sem equipamentos elegíveis. Equipamentos com relé configurado continuam visíveis quando estão offline ou com estado por confirmar; isso não autoriza qualquer comando. A filtragem é só da apresentação: associações, leituras, regras, backup e sincronização mantêm-se. A fixture inclui sensores e EM fictícios e confirma que não aparecem na tabela.
