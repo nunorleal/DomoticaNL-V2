@@ -1,0 +1,22 @@
+#presence-settings-group>.presence-settings-content{padding:0 0 12px;color:#23465c}
+#presence-settings-group .presence-settings-content>.settings-row{display:grid;grid-template-columns:24px minmax(0,1fr)24px;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:transparent;color:#4f6d85;font:inherit;text-align:left}
+#presence-settings-group .row-check{display:grid;place-items:center;width:24px;height:24px;border:1.5px solid #808080;border-radius:8px;color:#fff}
+#presence-settings-group .settings-row[aria-checked=true] .row-check{background:#426e8c;border-color:#426e8c}
+#presence-settings-group .settings-row[aria-checked=false] .row-check svg{visibility:hidden}
+#presence-settings-group .settings-row>span:first-child svg{width:24px;height:24px}
+#presence-settings-group .check-row{display:flex;align-items:center;gap:10px;min-height:48px;color:#4f6d85;font-weight:600}
+#presence-settings-group .check-row input{margin-left:auto;flex:none;width:24px;height:24px;accent-color:#426e8c}
+.presence-rule-settings,.presence-tree-setting{border-top:1px solid #cfdee8;padding-top:14px;margin-top:18px}
+.presence-rule-settings>summary{font-size:14px;font-weight:650;cursor:pointer}
+.presence-rule-settings p,.presence-tree-setting p{font-size:12px;line-height:1.6;color:#63849c}
+.presence-rule-settings form>button{margin:8px 8px 0 0}
+.presence-rule-enabled,.presence-tree-setting label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:13px}
+.presence-rule-enabled input,.presence-tree-setting input{width:24px;height:24px;flex:none;accent-color:#426e8c}
+.presence-rule-device{border:1px solid #cfdee8;border-radius:12px;background:#ffffff80;padding:12px;margin:12px 0}
+.presence-rule-device strong{display:block;font-size:13px;margin-bottom:8px}
+.presence-rule-device label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;font-size:12px;color:#4f6d85}
+.presence-rule-device select{min-width:110px;max-width:48%;padding:7px;border:1px solid #c7dce9;border-radius:8px;background:#f5f8fc;color:#23465c;font:inherit}
+.presence-rule-status{min-height:1.5em}.presence-tree-setting h3{font-size:14px;margin:0 0 8px}
+@media(max-width:450px){.presence-rule-device label{align-items:flex-start}.presence-rule-device select{max-width:46%}}
+
+#presence-settings-group .presence-history-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,360px);margin:16px auto}

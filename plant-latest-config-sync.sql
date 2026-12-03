@@ -8,7 +8,8 @@ alter table public.casa_plant_preferences
   add constraint casa_plant_preferences_editable_check check ((
     octet_length(value::text) <= 262144
     and (
-      (setting = 'christmas-tree-presence' and jsonb_typeof(value) = 'boolean')
+      (setting = 'presence-rules' and jsonb_typeof(value) = 'object' and value->>'version' = '1' and jsonb_typeof(value->'enabled') = 'boolean' and jsonb_typeof(value->'rules') = 'array' and jsonb_array_length(value->'rules') <= 64)
+      or (setting = 'christmas-tree-presence' and jsonb_typeof(value) = 'boolean')
       or (setting = 'presence-config' and jsonb_typeof(value) = 'object' and not (value ?| array['key','authKey','password']))
       or (setting = 'shelly-disabled' and jsonb_typeof(value) = 'array')
       or (setting = 'shelly-config' and jsonb_typeof(value) = 'object' and not (value ?| array['authKey','rememberKey']))

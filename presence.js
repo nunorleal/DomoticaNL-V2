@@ -42,7 +42,7 @@
   }
 
   function mount(house) {
-    const group = document.querySelector('#plant-display-settings .display-settings');
+    const group = document.getElementById('presence-settings-content')||document.querySelector('#plant-display-settings .display-settings');
     const header = document.querySelector('.topbar');
     const information = header?.querySelector('.header-information');
     if (!group || !information) return;
@@ -73,7 +73,7 @@
       preference.className = 'settings-row';
       preference.setAttribute('role', 'checkbox');
       preference.innerHTML = '<span>' + ICON + '</span>' + preferenceLabel;
-      preference.append(group.querySelector('.row-check').cloneNode(true));
+      preference.append(document.querySelector('#plant-display-settings .row-check').cloneNode(true));
     } else {
       preference.className = 'check-row';
       preference.innerHTML = ICON.replace('<svg ', '<svg class="setting-check-icon" ') +
@@ -160,7 +160,7 @@
     const historyButtons=defaults.map((name,id)=>{const b=document.createElement('button');b.type='button';b.dataset.presenceHistory=id;b.setAttribute('aria-haspopup','dialog');b.innerHTML='<span class="presence-history-shortcut-photo">'+ICON+'<img alt="" hidden></span><span class="presence-history-shortcut-label"></span>';historyShortcuts.append(b);return b});
     group.append(historyShortcuts);
     window.CasaPresence.openSettings = () => {
-      window.CasaSettingsMenu?.openPlant();
+      if(window.CasaSettingsMenu?.openPresence)window.CasaSettingsMenu.openPresence();else window.CasaSettingsMenu?.openPlant();
       settings.open = true;
       settings.scrollIntoView({block:'start'});
       settings.querySelector('summary').focus({preventScroll:true});

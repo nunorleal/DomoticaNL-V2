@@ -9,6 +9,7 @@
   const screensaver = document.getElementById('screensaver-delay').closest('section');
   const glyphs = {
     meteo: '<path d="M7 3v2M3 7H1m10-4L9.6 4.4M3.4 3.4 4.8 4.8M9 8a3 3 0 1 0-4 3"/><path d="M8 20a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 19 13a3.5 3.5 0 0 1-.5 7Z"/>',
+    presence: '<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v3"/>',
     energy: '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
     backup: '<path d="M4 8v12h16V8M3 4h18v4H3zm6 8h6"/>'
   };
@@ -49,7 +50,9 @@
 
   const environment = document.getElementById('environment-mode').closest('section');
   plant.querySelector('summary').after(environment);
-  const groups = [plant, meteo, shelly, energy, backupGroup];
+  const presenceContent=document.createElement('div');presenceContent.id='presence-settings-content';presenceContent.className='presence-settings-content';
+  const presence=section('presence-settings-group','Presenças','presence',presenceContent);
+  const groups = [plant, meteo, presence, shelly, energy, backupGroup];
   const shellyEditor = document.getElementById('shelly-dialog');
   if (shellyEditor) {
     const editorBack = document.createElement('button');
@@ -84,6 +87,7 @@
   const descriptions = [
     'Ambiente, banners e elementos visíveis',
     'Protetor de ecrã, cidade, relógio e modo noturno',
+    'Pessoas, fotografias, UniFi, histórico e automatizações',
     'Ligação, associações e estado dos equipamentos',
     'Tarifários, sincronização e emissor',
     'Exportar e importar ficheiros JSON'
@@ -95,7 +99,7 @@
     title.className = 'settings-section-title';
     const label = document.createElement('strong');
     const icon = summary.querySelector('svg');
-    label.textContent = index === 2 ? 'Shelly Cloud e equipamentos' : summary.textContent.trim();
+    label.textContent = group === shelly ? 'Shelly Cloud e equipamentos' : summary.textContent.trim();
     titles.set(group, label.textContent);
     const description = document.createElement('small');
     description.textContent = descriptions[index];
@@ -165,6 +169,7 @@
     back, showMain,
     openMeteo: () => openGroup(meteo),
     openPlant: () => openGroup(plant),
+    openPresence: () => openGroup(presence),
     openShelly: () => openGroup(shelly)
   };
 })();

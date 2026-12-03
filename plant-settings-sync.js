@@ -196,6 +196,7 @@
   }
   function initialPreferences(house,window,storage){
     const duplex=house==='duplex',p=duplex?'casa-leal-':'casa-nl-',out={};
+    const rules=stored(storage,p+'presence-rules-v1');if(rules)try{out['presence-rules']=window.CasaPresenceRulesCore.validate(rules)}catch{}
     const tree=stored(storage,p+'christmas-tree-v1');if(typeof tree?.automaticPresence==='boolean')out['christmas-tree-presence']=tree.automaticPresence;
     const meteo=stored(storage,'casa-nl-meteo-v1');if(meteo)out['meteo-settings']=meteo;
     const env=stored(storage,duplex?'casa-nova-environment-v1':p+'environment-v1');if(env?.mode)out['environment-mode']=env.mode;if(env?.city)out['weather-city']=env.city;
@@ -303,7 +304,7 @@
     let applying = false;
     const meteoCore = window.CasaMeteoCore;
     const rangeId = duplex ? 'banner-scale' : 'room-power-size';
-    const staticNames = ['shelly-disabled','shelly-config','environment-mode','screensaver-delay','banner-scale','weather-city','meteo-settings','energy-tariff','media-labels','office-labels','christmas-tree-presence','presence-config'];
+    const staticNames = ['shelly-disabled','shelly-config','environment-mode','screensaver-delay','banner-scale','weather-city','meteo-settings','energy-tariff','media-labels','office-labels','christmas-tree-presence','presence-config','presence-rules'];
     const roomPrefix = 'room-name:';
     const bannerPrefix = 'banner-position:';
     const timerPrefix = 'timer-preset:';
@@ -326,6 +327,7 @@
       if (!known(name)) return null;
       try {
         if(name==='christmas-tree-presence')return typeof value==='boolean'?value:null;
+        if(name==='presence-rules')return window.CasaPresenceRulesCore.validate(value);
         if(name==='presence-config')return presenceConfiguration(value);
         if (name === 'shelly-config') {
           if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -370,6 +372,8 @@
         window.CasaChristmasTree?.applySharedAutomation(value);
       }else if(setting==='presence-config'){
         window.CasaPresence?.applySharedConfiguration(value);
+      }else if (setting === 'presence-rules') {
+        window.CasaPresenceRules?.applyShared(value);
       }else if (setting === 'shelly-disabled') {
         shelly?.applySharedDisabled(value);
       } else if (setting === 'shelly-config') {

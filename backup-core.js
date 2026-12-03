@@ -15,6 +15,7 @@
    const core=typeof module==='object'&&module.exports?require('./sensor-history-core.js'):globalThis.CasaSensorHistoryCore;
    data['casa-nl-sensor-history-v1']=core.validate(data['casa-nl-sensor-history-v1']);
   }
+  if(Object.hasOwn(data,'casa-nl-presence-rules-v1')){const core=typeof module==='object'&&module.exports?require('./presence-rules-core.js'):globalThis.CasaPresenceRulesCore;data['casa-nl-presence-rules-v1']=core.validate(data['casa-nl-presence-rules-v1'])}
   if(Object.hasOwn(data,'casa-nl-presence-history-v1')){
    const core=typeof module==='object'&&module.exports?require('./presence-history-core.js'):globalThis.CasaPresenceHistoryCore;
    data['casa-nl-presence-history-v1']=core.validate(data['casa-nl-presence-history-v1']);
