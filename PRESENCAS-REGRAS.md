@@ -6,8 +6,16 @@ Cada Shelly com saída controlável tem duas escolhas: quando a última pessoa s
 
 Só o emissor autorizado executa ações, com a app aberta, as três presenças recentes e uma leitura controlável da saída. Uma pessoa confirmada em casa basta para entrada; saída exige as três ausentes. Estado desconhecido, desatualizado ou emissor indisponível não significa casa vazia. A autorização e o estado são revistos imediatamente antes de cada pedido. Não repetir automaticamente pedidos falhados nem contrariar alterações manuais na mesma permanência.
 
-Reutiliza a fila e os comandos existentes. As regras ficam ligadas à associação original (servidor, ID e canal), sem experimentar outro equipamento. Estores, alarmes, carregador e medidores sem relé não são incluídos. A árvore mantém o seu modo automático próprio, acessível na mesma zona.
+Reutiliza a fila e os comandos existentes. As regras ficam ligadas à associação original (servidor, ID e canal), sem experimentar outro equipamento. Todas as associações disponíveis são listadas. Shelly com saída nativa de ligar/desligar permitem ações; estores, sensores, medidores e associações sem esse comando surgem apenas como informação. Nunca inventar comandos para um Shelly EM ou para um sensor. A árvore aparece na lista geral e mantém o modo próprio existente. Alterar as suas ações e guardar substitui esse modo pelas regras deste menu; guardar outros equipamentos não altera a árvore. Com o modo próprio ativo, a árvore fica excluída da atuação genérica para evitar pedidos em conflito.
 
 As regras viajam no backup JSON e nas preferências Supabase da respetiva casa/conta, sem chaves. A migração presence-rules-sync.sql amplia apenas os valores de preferências aceites, preservando a condição anterior, RLS e revisões. Não ativa nem cria regras em contas existentes.
 
 Validação: 53 testes Node de regras, backup, árvore e sincronização passaram; WebKit isolado em 390×844 e 768×1024 nas duas casas confirmou menu, saída/entrada, ausência de comandos no recetor, desconhecido, gravação e receção via transporte Supabase fictício. Nenhum equipamento real foi usado. Supabase confirmou RLS ativo e suporte à nova preferência.
+
+## Organização da lista
+
+Organizar por Divisão (omissão), Nome A–Z ou Tipo. Os grupos e nomes seguem a ordem alfabética portuguesa. Mudar a organização apenas move os cartões existentes: preserva escolhas por guardar e não altera as regras nem envia comandos. Nomes de divisões/pisos são os atuais da casa. Cartões com qualquer ação diferente de Não alterar têm azul suave e a indicação Com ações de presença, mesmo com as regras desativadas. A escolha ainda exige Guardar regras.
+
+A árvore, caldeira e restantes saídas nativas fazem parte da lista; associações sem relé não oferecem opções fictícias. O estado/identidade atual e a autorização do emissor continuam a ser verificados antes de atuar. Não há novos pedidos de leitura.
+
+Ensaio adicional: python3 tests/presence-catalog-fixture.py /tmp/presence-catalog.html gera um HTML isolado com armazenamento em memória, fetch bloqueado e equipamentos/transportes fictícios. Abrir esse HTML e consultar window.checkPromise. Verificado em WebKit 390×844 e 768×1024 nas duas casas: árvore visível/azul, caldeira incluída, EM informativo, ordenação preserva edição sem atuar, gravação/receção de regras e apenas um pedido à árvore através do seu comando nativo. O modo próprio permanece quando apenas outro equipamento é editado.

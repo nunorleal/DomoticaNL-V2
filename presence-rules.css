@@ -20,3 +20,14 @@
 @media(max-width:450px){.presence-rule-device label{align-items:flex-start}.presence-rule-device select{max-width:46%}}
 
 #presence-settings-group .presence-history-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,360px);margin:16px auto}
+
+.presence-rule-order{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:13px}
+.presence-rule-order select{max-width:60%;padding:7px;border:1px solid #c7dce9;border-radius:8px;background:#f5f8fc;color:#23465c;font:inherit}
+.presence-rule-group>h4{font-size:14px;color:#426e8c;margin:22px 0 8px;padding-bottom:7px;border-bottom:1px solid #cfdee8}
+.presence-rule-device.has-presence-rule{background:#e5f0f8;border-color:#accbdf}
+.presence-rule-meta{display:block;color:#63849c;font-size:11px;line-height:1.5;margin:-3px 0 8px}
+.presence-rule-badge{display:block;color:#426e8c;font-size:11px;margin:0 0 8px}
+.presence-rule-badge[hidden]{display:none}
+.presence-rule-device[data-editable=false]{background:#ffffff50}
+
+#presence-settings-group .setting-check-icon{width:24px;height:24px;min-width:24px;flex:none}
