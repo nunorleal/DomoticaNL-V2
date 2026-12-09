@@ -349,7 +349,7 @@
         daily.setSharedHistory(record.snapshot);
         downloaded = record.reading_at;
       }
-      if (manual || !writer?.conflict) indicator.dataset.syncOk = 'true';
+      indicator.dataset.syncOk = 'true';
       paint('Histórico partilhado atualizado em ' + new Date(row.updated_at).toLocaleString('pt-PT', {timeZone:'Europe/Lisbon'}) + '.');
     } catch {
       if (stillSignedIn()) {

@@ -61,8 +61,9 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.history-sync-indicator i { background: var(--shelly-activity-blue); }
-.history-sync-indicator[data-role="Emissor"] i { background: var(--shelly-ready-green); }
+.history-sync-indicator i { background: #9eafb8; }
+.history-sync-indicator[data-role="Emissor"] i,
+.history-sync-indicator[data-role="Recetor"][data-sync-ok="true"][data-disconnected="false"][data-emitter-inactive="false"] i { background: var(--shelly-ready-green); }
 .history-sync-indicator[aria-busy="true"] { opacity: .75; }
 .history-sync-indicator[hidden],
 .meteo-visible .history-sync-indicator,
