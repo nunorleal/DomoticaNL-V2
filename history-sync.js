@@ -36,10 +36,6 @@
   indicator.className = 'history-sync-indicator';
   indicator.innerHTML = `<span class="cloud-rail-track" aria-hidden="true"><i></i></span>
     <small class="cloud-rail-heading"></small>
-    <svg class="history-sync-check" viewBox="0 0 16 16" aria-hidden="true"
-      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m3 8 3 3 7-7"/>
-    </svg>
     <svg class="history-sync-disconnected" viewBox="0 0 16 16" aria-hidden="true"
       fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
       <path d="M2 2l12 12M1 6a11 11 0 0 1 2-1.4M7 3.4A11 11 0 0 1 15 6M3.5 8.5a7 7 0 0 1 2.4-1.3M9.4 7.1a7 7 0 0 1 3.1 1.4M6 11a3 3 0 0 1 2.4-.6M8 13.3h.01"/>
@@ -136,17 +132,17 @@
     writerStatus.textContent = showNoWriter ? noWriter : '';
     feedback.textContent = status;
     indicator.hidden = !session;
+    const disconnected = connectionLost || !navigator.onLine;
+    indicator.dataset.emitterInactive = String(showNoWriter && !disconnected);
     document.body.classList.toggle('history-sync-active', Boolean(session));
     if (session) {
       const role = writerBox.checked ? 'Emissor' : 'Recetor';
       indicator.dataset.role = role;
-      const disconnected = connectionLost || !navigator.onLine;
       indicator.dataset.disconnected = String(disconnected);
-      roleLabel.textContent = role;
+      roleLabel.textContent = showNoWriter && !disconnected ? 'Sem emissor' : role;
       const action = writerBox.checked ? 'Enviar histórico para o Supabase' : 'Atualizar histórico do Supabase';
-      const confirmation = !disconnected && indicator.dataset.syncOk === 'true' ? 'Sincronizado com sucesso' : '';
-      indicator.setAttribute('aria-label', [role, disconnected ? 'Sem ligação' : '', showNoWriter ? noWriter : '', confirmation, action].filter(Boolean).join(' · '));
-      indicator.title = [action, confirmation, showNoWriter ? noWriter : '', status].filter(Boolean).join(' · ');
+      indicator.setAttribute('aria-label', [role, disconnected ? 'Sem ligação' : '', showNoWriter ? noWriter : '', action].filter(Boolean).join(' · '));
+      indicator.title = [action, showNoWriter ? noWriter : '', status].filter(Boolean).join(' · ');
     }
   }
 
