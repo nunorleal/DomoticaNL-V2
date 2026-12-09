@@ -24,8 +24,8 @@
  function unifiConfig(value){
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Configuração UniFi inválida.');
   const text=(key,max,required=true)=>{
-   const v=value[key];
-   if(typeof v!=='string'||v.length>max||(required&&!v.trim())||/[\r\n]/.test(v))throw Error('Configuração UniFi inválida.');
+   const v=value[key]===undefined&&!required?'':value[key];
+   if(typeof v!=='string'||v.length>max||(required&&!v.trim())||/[\r\n]/.test(v))throw Error('Configuração UniFi inválida: '+({key:'chave de API ausente ou inválida',host:'consola ausente ou inválida',site:'site ausente ou inválido',hostName:'nome da consola inválido',siteName:'nome do site inválido'}[key])+'.');
    return v;
   };
   const clean={key:text('key',4096),host:text('host',256),site:text('site',256),
@@ -42,6 +42,12 @@
   if(value.revision!==undefined&&(!Number.isFinite(value.revision)||value.revision<0))throw Error('Configuração UniFi inválida.');
   clean.revision=value.revision??0;
   return clean;
+ }
+ // A receiver can have synchronised settings without a locally stored API key.
+ function unifiForExport(value){
+  if(value==null)return null;
+  if(value.key===undefined||value.key===null||value.key==='')return null;
+  return unifiConfig(value);
  }
  function validateUnifi(value){
   if(value?.server!==UNIFI_SERVER||value.encrypted?.format!==UNIFI_FORMAT)throw Error('Chave UniFi cifrada inválida.');
@@ -82,5 +88,5 @@
   const e=validateSupabase(value).encrypted,c=provider(),derived=await key(c,pass,decode(e.salt,16,16),'decrypt');let bytes;
   try{bytes=new Uint8Array(await c.subtle.decrypt({name:'AES-GCM',iv:decode(e.iv,12,12),additionalData:new TextEncoder().encode(SUPABASE_FORMAT),tagLength:128},derived,decode(e.ciphertext,17,20000)));return supabaseConfig(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)))}catch{throw Error('Palavra-passe incorreta ou acesso Supabase cifrado alterado. Nenhum dado foi importado.')}finally{bytes?.fill(0)}
  }
- const api={supabaseConfig,validateSupabase,encryptSupabase,decryptSupabase,FORMAT,ITERATIONS,validate,encrypt,decrypt,unifiConfig,validateUnifi,encryptUnifi,decryptUnifi};if(typeof module==='object'&&module.exports)module.exports=api;else root.CasaBackupCrypto=api;
+ const api={unifiForExport,supabaseConfig,validateSupabase,encryptSupabase,decryptSupabase,FORMAT,ITERATIONS,validate,encrypt,decrypt,unifiConfig,validateUnifi,encryptUnifi,decryptUnifi};if(typeof module==='object'&&module.exports)module.exports=api;else root.CasaBackupCrypto=api;
 })(typeof window==='object'?window:globalThis);

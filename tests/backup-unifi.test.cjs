@@ -124,3 +124,28 @@ test('invalid and oversized UniFi settings fail before encryption', async () => 
   }
   assert.equal((await Crypto.decryptUnifi(await Crypto.encryptUnifi({...config, key: 'a'.repeat(4096)}, password), password)).key.length, 4096);
 });
+
+
+test('receiver without a local UniFi key does not block exporting other credentials', () => {
+  assert.throws(() => Crypto.unifiConfig({...config, key: ''}), /chave de API/);
+  for (const key of ['', undefined, null]) assert.equal(Crypto.unifiForExport({...config, key}), null);
+  assert.equal(Crypto.unifiForExport(null), null);
+  assert.deepEqual(Crypto.unifiForExport(config), config);
+});
+
+test('optional console labels from older settings are normalised, not rejected', async () => {
+  const {hostName, siteName, ...legacy} = config;
+  const expected = {...legacy, hostName: '', siteName: ''};
+  const exported = Crypto.unifiForExport(legacy);
+  assert.deepEqual(exported, expected);
+  assert.deepEqual(await Crypto.decryptUnifi(await Crypto.encryptUnifi(exported, password), password), expected);
+});
+
+test('present but invalid UniFi credentials still fail with a field-specific message', () => {
+  for (const [field, value, message] of [['key', 'a'.repeat(4097), /chave de API/],
+    ['key', '   ', /chave de API/], ['host', '', /consola/], ['site', '', /site/],
+    ['hostName', 42, /nome da consola/]]) {
+    assert.throws(() => Crypto.unifiForExport({...config, [field]: value}), message);
+  }
+  assert.throws(() => Crypto.unifiForExport({...config, people: []}), /inválida/);
+});
