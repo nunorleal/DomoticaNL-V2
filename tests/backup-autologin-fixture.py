@@ -1,0 +1,31 @@
+# No live services, devices, credentials or persistent storage are used.
+from pathlib import Path
+import sys,json
+
+CHECK = "window.checkPromise=(async()=>{\n const assert=(v,m)=>{if(!v)throw Error(m)},wait=async test=>{for(let i=0;i<80;i++){if(test())return;await new Promise(r=>setTimeout(r,40))}throw Error('Timed out waiting for fixture state')};\n const plain={server:'https://xnxkezilascdouyueukm.supabase.co',email:'test@example.invalid',password:'FAKE-SUPABASE-PASSWORD'},pass='FAKE-BACKUP-PASSWORD';\n const protectedLogin=await CasaBackupCrypto.encryptSupabase(plain,pass);localStorage.setItem('casa-history-sync-'+HOUSE+'-backup-login',JSON.stringify(protectedLogin));\n fake.credentials=plain;fake.initialLogin=MODE==='import';\n window.CasaBackupLoginResume={consume:async()=>fake.initialLogin?plain:null};\n const script=document.createElement('script');script.dataset.house=HOUSE;script.textContent=SOURCE;document.body.append(script);\n const dialog=document.querySelector('[aria-labelledby=history-sync-title]'),form=dialog.querySelector('form'),recovery=dialog.querySelector('.backup-supabase-recovery'),input=recovery.querySelector('input'),button=recovery.querySelector('button'),manual=dialog.querySelector('.backup-manual-login');\n dialog.showModal();\n if(MODE==='import'){\n  await wait(()=>!dialog.querySelector('[data-signed-in]').hidden);\n  assert(fake.logins===1&&form.hidden&&recovery.hidden&&manual.hidden,'import auto-login requires no credential fields');\n  assert(form.querySelector('[type=password]').value==='','Supabase password never placed in form');\n }else{\n  assert(form.hidden&&!recovery.hidden&&!input.closest('label').hidden,'only backup password shown initially');\n  assert(!manual.hidden,'manual alternative available');\n  manual.click();assert(!form.hidden&&recovery.hidden,'manual account explicit alternative');manual.click();assert(form.hidden&&!recovery.hidden,'return to backup unlock');\n  input.value='WRONG-FAKE-PASSWORD';button.click();await wait(()=>!button.disabled);\n  assert(fake.logins===0&&form.hidden&&input.value==='','wrong backup password never contacts auth');\n  input.value=pass;fake.networkError=true;button.click();await wait(()=>!button.disabled);\n  assert(fake.logins===1&&form.hidden&&input.closest('label').hidden,'network failure keeps unlocked access without asking account/password');\n  assert(button.textContent==='Voltar a ligar'&&input.value==='','retry asks for no repeated password');\n  fake.networkError=false;button.click();await wait(()=>!dialog.querySelector('[data-signed-in]').hidden);\n  assert(fake.logins===2&&form.hidden&&recovery.hidden&&manual.hidden,'retry signs in using already unlocked credentials');\n  assert(form.querySelector('[type=password]').value==='','no Supabase password in input');\n }\n assert([...fake.storage.values()].every(value=>!String(value).includes(plain.password)&&!String(value).includes(pass)),'no plaintext password persisted');\n assert(fake.errors.length===0,'JS errors '+fake.errors.join(';'));\n fake.auth.signOut();await wait(()=>dialog.querySelector('[data-signed-in]').hidden);\n assert(form.hidden&&!recovery.hidden&&recovery.open&&!input.closest('label').hidden,'logged-out access defaults to backup password again');\n assert(recovery.querySelector('[role=status]').textContent==='', 'logout clears old success message');\n return JSON.stringify({mode:MODE,backupPasswordPrimary:true,automaticImport:MODE==='import',manualAlternative:true,noPlaintextStored:true,noSupabasePasswordTyped:true,errors:fake.errors});\n})();\n"
+
+def build(src,house,mode):
+ html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+ for f in ['style.css','energy-cost.css','backup-supabase.css']:
+  html+='<style>'+(src/f).read_text()+'</style>'
+ html+='''<style>dialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:90vh;overflow:auto;background:#f5f8fb;color:#23465c;padding:24px;border:1px solid #cddde7;border-radius:20px}dialog input{width:100%;min-height:40px}dialog [hidden]{display:none!important}.energy-tariff-close{float:right}#energy-settings-actions{display:none}</style><div id="energy-settings-actions"></div><button id="shelly-activity" hidden></button><script>
+ window.fake={networkError:false,logins:0,errors:[],storage:new Map()};
+ addEventListener('error',e=>fake.errors.push(e.message));window.fetch=()=>Promise.reject(Error('Fixture blocks network'));
+ Object.defineProperty(navigator,'onLine',{get:()=>!fake.networkError});
+ Object.defineProperty(window,'localStorage',{value:{getItem:k=>fake.storage.get(k)??null,setItem:(k,v)=>fake.storage.set(k,String(v)),removeItem:k=>fake.storage.delete(k)}});
+ window.CasaDailyEnergy={setSharedHistory:()=>{},snapshot:()=>({entries:{}})};
+ let callback;const signedIn={user:{id:'TEST-USER',email:'test@example.invalid'}};
+ fake.auth={onAuthStateChange:fn=>{callback=fn;setTimeout(()=>callback('INITIAL_SESSION',null),0)},signInWithPassword:async value=>{fake.logins++;await new Promise(r=>setTimeout(r,40));if(JSON.stringify(value)!==JSON.stringify({email:fake.credentials.email,password:fake.credentials.password}))throw Error('Fake credentials mismatch');if(fake.networkError)throw new TypeError('Fake network unavailable');callback('SIGNED_IN',signedIn);return {error:null}},signOut:()=>{callback('SIGNED_OUT',null)}};
+ const result=()=>({data:{reading_at:1,updated_at:new Date().toISOString(),writer_expires_at:new Date(Date.now()+360000).toISOString(),snapshot:{entries:{}}},error:null,status:200});
+ window.supabase={createClient:()=>({auth:fake.auth,rpc:async()=>({data:'unchanged',error:null}),from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>result(),single:async()=>result()})})})})};
+ </script>'''
+ html+='<script>'+(src/'backup-crypto.js').read_text()+'</script>'
+ check=CHECK.replace('HOUSE',json.dumps(house)).replace('MODE',json.dumps(mode)).replace('SOURCE',json.dumps((src/'history-sync.js').read_text()))
+ html+='<script>'+check+'</script>'
+ return html
+
+if __name__=='__main__':
+ src=Path(__file__).resolve().parents[1]
+ house='duplex' if 'data-house="duplex"' in (src/'index.html').read_text() else 't2'
+ Path(sys.argv[1]).write_text(build(src,house,sys.argv[2] if len(sys.argv)>2 else 'unlock'))
+ print('Created isolated backup access fixture at',sys.argv[1])
