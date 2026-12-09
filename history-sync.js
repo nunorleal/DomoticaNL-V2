@@ -10,6 +10,8 @@
   const presence = window.CasaPresence?.mount(house);
   const storageKey = 'casa-history-sync-' + house;
   const cadence = 120000;
+  let backupLogin=null,backupRecovery=null,manualAccess=null,useManualLogin=false,restoringBackup=false;
+  const backupLoginKey=storageKey+'-backup-login';
   let client, session, busy = false;
   let downloaded = 0, sent = 0;
   let syncAgain = false;
@@ -34,10 +36,6 @@
   indicator.className = 'history-sync-indicator';
   indicator.innerHTML = `<span class="cloud-rail-track" aria-hidden="true"><i></i></span>
     <small class="cloud-rail-heading"></small>
-    <svg class="history-sync-check" viewBox="0 0 16 16" aria-hidden="true"
-      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m3 8 3 3 7-7"/>
-    </svg>
     <svg class="history-sync-disconnected" viewBox="0 0 16 16" aria-hidden="true"
       fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
       <path d="M2 2l12 12M1 6a11 11 0 0 1 2-1.4M7 3.4A11 11 0 0 1 15 6M3.5 8.5a7 7 0 0 1 2.4-1.3M9.4 7.1a7 7 0 0 1 3.1 1.4M6 11a3 3 0 0 1 2.4-.6M8 13.3h.01"/>
@@ -62,12 +60,14 @@
       <div class="history-sync-warning" hidden>
         <div role="alert">
           <strong>Já existe um emissor nesta casa</strong>
-          <p>O Supabase recusou o envio deste dispositivo. Desativa a recolha no outro dispositivo ou tenta novamente após 6 minutos sem contacto do emissor.</p>
+          <p>O Supabase recusou o envio deste dispositivo. Pode transferir a função com «Assumir como emissor neste dispositivo», sem tocar no outro dispositivo.</p>
         </div>
         <button type="button" data-dismiss-writer-warning class="secondary-action">Dispensar aviso</button>
       </div>
       <label class="energy-check"><input type="checkbox"> Usar este dispositivo para recolher e enviar o histórico</label>
       <p class="energy-hint">Ativa esta opção apenas no dispositivo que guarda o histórico desta casa. Ao ativar, envias os registos de consumo para o Supabase.</p>
+      <button type="button" data-force-writer class="secondary-action">Assumir como emissor neste dispositivo</button>
+      <p class="energy-hint">Transfere a função para este dispositivo. O anterior passa a recetor quando voltar a comunicar. Os históricos e configurações são preservados.</p>
       <button type="button" data-refresh class="secondary-action">Sincronizar agora</button>
       <button type="button" data-sign-out class="secondary-action">Terminar sessão</button>
     </div>
@@ -79,6 +79,8 @@
   const email = form.querySelector('[type=email]');
   const password = form.querySelector('[type=password]');
   const writerBox = dialog.querySelector('[type=checkbox]');
+  const forceWriter = dialog.querySelector('[data-force-writer]');
+  let writerCheck=null;
   const userControls = dialog.querySelector('[data-signed-in]');
   const feedback = dialog.querySelector('[role=status]');
   const writerStatus = dialog.querySelector('[data-writer-status]');
@@ -92,12 +94,41 @@
     catch { return null; }
   }
 
+
+  async function ensureWriter(){
+    const writer=writerSettings(),owner=session?.user.id;
+    if(!owner||!writer?.enabled||!client)return false;
+    if(writerCheck?.owner===owner&&writerCheck.key===writer.key)return writerCheck.promise;
+    const check={owner,key:writer.key};
+    check.promise=(async()=>{
+      try{
+        const allowed=await window.CasaHistoryWriterCore.verify(client,house,writer.key);
+        if(session?.user.id!==owner||writerSettings()?.key!==writer.key||!writerSettings()?.enabled)return false;
+        if(!allowed){
+          localStorage.setItem(writerStorage(),JSON.stringify({...writer,enabled:false,conflict:true}));
+          clearSyncConfirmation();presence?.emitterChanged();
+          paint('Este dispositivo passou a recetor: outro dispositivo assumiu a função de emissor.');
+        }
+        return allowed;
+      }catch{return false}finally{if(writerCheck===check)writerCheck=null}
+    })();
+    writerCheck=check;return check.promise;
+  }
+
   let noWriterConfirmed = false;
   let connectionLost = false;
 
   function paint(message = status) {
     status = message;
-    form.hidden = Boolean(session);
+    forceWriter.disabled=busy||!session;
+    form.hidden = Boolean(session) || Boolean(backupRecovery && !useManualLogin);
+    if(backupRecovery){
+      if(!session&&!useManualLogin&&backupRecovery.hidden)backupRecovery.open=true;
+      backupRecovery.hidden=Boolean(session)||useManualLogin;
+      backupRecovery.querySelector('label').hidden=Boolean(backupLogin);
+      backupRecovery.querySelector('button').textContent=backupLogin?'Voltar a ligar':'Desbloquear e ligar';
+    }
+    if(manualAccess){manualAccess.hidden=Boolean(session);manualAccess.textContent=useManualLogin?'Usar a palavra-passe do backup':'Entrar com outra conta';}
     userControls.hidden = !session;
     continuity.hidden = !session;
     const writer = writerSettings();
@@ -108,17 +139,17 @@
     writerStatus.textContent = showNoWriter ? noWriter : '';
     feedback.textContent = status;
     indicator.hidden = !session;
+    const disconnected = connectionLost || !navigator.onLine;
+    indicator.dataset.emitterInactive = String(showNoWriter && !disconnected);
     document.body.classList.toggle('history-sync-active', Boolean(session));
     if (session) {
       const role = writerBox.checked ? 'Emissor' : 'Recetor';
       indicator.dataset.role = role;
-      const disconnected = connectionLost || !navigator.onLine;
       indicator.dataset.disconnected = String(disconnected);
-      roleLabel.textContent = role;
+      roleLabel.textContent = showNoWriter && !disconnected ? 'Sem emissor' : role;
       const action = writerBox.checked ? 'Enviar histórico para o Supabase' : 'Atualizar histórico do Supabase';
-      const confirmation = !disconnected && indicator.dataset.syncOk === 'true' ? 'Sincronizado com sucesso' : '';
-      indicator.setAttribute('aria-label', [role, disconnected ? 'Sem ligação' : '', showNoWriter ? noWriter : '', confirmation, action].filter(Boolean).join(' · '));
-      indicator.title = [action, confirmation, showNoWriter ? noWriter : '', status].filter(Boolean).join(' · ');
+      indicator.setAttribute('aria-label', [role, disconnected ? 'Sem ligação' : '', showNoWriter ? noWriter : '', action].filter(Boolean).join(' · '));
+      indicator.title = [action, showNoWriter ? noWriter : '', status].filter(Boolean).join(' · ');
     }
   }
 
@@ -134,7 +165,9 @@
     client.auth.onAuthStateChange((_event, nextSession) => {
       const changedUser = session?.user.id !== nextSession?.user.id;
       session = nextSession;
+      if(backupLogin&&!restoringBackup&&backupLogin.email!==session?.user.email)backupLogin=null;
       if (changedUser) {
+        if(backupRecovery)backupRecovery.querySelector('[role=status]').textContent='';
         setSharedActivity(null);
         setSharedRates(null);
       }
@@ -154,6 +187,7 @@
         paint();
         plantSettings?.connect(client, session?.user.id ?? null);
         presence?.connect(client, session?.user.id ?? null, () => writerSettings()?.enabled === true);
+        window.CasaSensorHistory?.connect(client, session?.user.id ?? null, () => writerSettings()?.enabled === true);
         if (session) sync();
       }, 0);
     });
@@ -203,6 +237,7 @@
       return;
     }
     busy = true;
+    forceWriter.disabled=true;
     indicator.setAttribute('aria-busy', 'true');
     const owner = session.user.id;
     const stillSignedIn = () => session?.user.id === owner;
@@ -262,7 +297,7 @@
         response ??= await client.rpc('casa_publish_energy_history', args);
         if (!stillSignedIn()) return;
         const data = syncResult(response);
-        if (!writerSettings()?.enabled) return;
+        if (!writerSettings()?.enabled||writerSettings()?.key!==writer.key) return;
         if (data === 'other_writer') {
           clearSyncConfirmation();
           localStorage.setItem(writerStorage(), JSON.stringify({...writer, enabled:false, conflict:true}));
@@ -314,7 +349,7 @@
         daily.setSharedHistory(record.snapshot);
         downloaded = record.reading_at;
       }
-      if (manual || !writer?.conflict) indicator.dataset.syncOk = 'true';
+      indicator.dataset.syncOk = 'true';
       paint('Histórico partilhado atualizado em ' + new Date(row.updated_at).toLocaleString('pt-PT', {timeZone:'Europe/Lisbon'}) + '.');
     } catch {
       if (stillSignedIn()) {
@@ -333,6 +368,7 @@
         }
       }
       busy = false;
+      forceWriter.disabled=!session;
       indicator.removeAttribute('aria-busy');
       if (syncAgain) {
         syncAgain = false;
@@ -345,7 +381,7 @@
 
   function openSyncDialog() {
     continuity.textContent = 'A consultar a sequência de gravações…';
-    dialog.showModal();
+    if(window.CasaSettingsShell)window.CasaSettingsShell.open(dialog);else dialog.showModal();
     if (connect()) sync();
   }
   access.addEventListener('click', openSyncDialog);
@@ -369,7 +405,9 @@
     button.disabled = true;
     try {
       if (!connect()) return;
-      const {error} = await client.auth.signInWithPassword({email:email.value.trim(), password:password.value});
+      const submitted={server:projectUrl,email:email.value.trim(),password:password.value};
+      const {error} = await client.auth.signInWithPassword({email:submitted.email, password:submitted.password});
+      if(!error)backupLogin=submitted;
       if (error) paint(signInError(error));
     } catch (error) {
       paint(signInError(error));
@@ -378,6 +416,26 @@
       button.disabled = false;
     }
   });
+
+  forceWriter.addEventListener('click',async()=>{
+    if(!session||busy)return;
+    const owner=session.user.id,key=crypto.randomUUID();
+    busy=true;forceWriter.disabled=true;paint('A transferir a função de emissor…');
+    try{
+      const result=await window.CasaHistoryWriterCore.takeover(client,house,key);
+      if(session?.user.id!==owner)return;
+      const remote=result==='claimed'?syncResult(await client.from('casa_energy_history').select('reading_at,snapshot').eq('house',house).single()):null;
+      if(session?.user.id!==owner)return;
+      if(remote?.snapshot)daily.adoptWriterHistory(remote.snapshot);
+      localStorage.setItem(writerStorage(),JSON.stringify({key,enabled:true,conflict:false}));
+      pendingRelease=null;writerCheck=null;noWriterConfirmed=false;
+      clearSyncConfirmation();setSharedActivity(null);setSharedRates(null);daily.setSharedHistory(null);
+      downloaded=0;sent=0;presence?.emitterChanged();
+      paint(result==='claimed'?'Este dispositivo assumiu a função de emissor.':'Emissor ativado. A aguardar os primeiros dados de consumo.');
+    }catch(error){if(session?.user.id===owner)paint(error.message)}
+    finally{busy=false;forceWriter.disabled=!session;if(session?.user.id===owner)void sync()}
+  });
+
   writerBox.addEventListener('change', () => {
     if (!session) return;
     try {
@@ -415,6 +473,7 @@
   dialog.querySelector('[data-dismiss-writer-warning]').addEventListener('click', dismissWriterWarning);
   dialog.querySelector('[data-refresh]').addEventListener('click', () => {
     void presence?.sync();
+    void window.CasaSensorHistory?.sync(true);
     sync(true);
     void plantSettings?.sync();
   });
@@ -428,6 +487,43 @@
   window.addEventListener('pageshow', sync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   window.setInterval(() => { if (!document.hidden) sync(); }, cadence);
+  async function restoreImportedAccess(value){
+    if(restoringBackup)return false;
+    const plain=window.CasaBackupCrypto.supabaseConfig(value);restoringBackup=true;backupLogin=plain;
+    email.value=plain.email;password.value='';
+    try{
+      if(!connect())throw Error('Não foi possível carregar a ligação ao Supabase.');
+      paint('A ligar ao Supabase com o acesso importado…');
+      const {error}=await client.auth.signInWithPassword({email:plain.email,password:plain.password});
+      backupLogin=plain;
+      if(error){paint('Acesso recuperado do backup. '+signInError(error));return false;}
+      password.value='';return true;
+    }catch{paint('Acesso desbloqueado. Volta a tentar ligar quando houver Internet, sem introduzir novamente a palavra-passe.');return false;}finally{restoringBackup=false}
+  }
+  window.CasaHistorySyncAccess={
+    ensureWriter,
+    restoreImported:restoreImportedAccess,
+    credentials:()=>backupLogin?{...backupLogin}:null,
+    email:()=>session?.user.email||email.value.trim(),
+    refresh:()=>session?sync():Promise.resolve(),
+    storageKey:backupLoginKey
+  };
+  let savedLogin=null;try{const value=JSON.parse(localStorage.getItem(backupLoginKey)||'null');if(value)savedLogin=window.CasaBackupCrypto.validateSupabase(value)}catch{}
+  if(savedLogin){
+    const recovery=document.createElement('details');recovery.className='backup-supabase-recovery';
+    recovery.open=true;
+    recovery.innerHTML='<summary>Entrar com o acesso do backup</summary><p>Usa a mesma palavra-passe que protege o JSON. O email e a palavra-passe Supabase são recuperados automaticamente.</p><label>Palavra-passe do backup<input type="password" autocomplete="off"></label><button type="button">Desbloquear e ligar</button><p role="status"></p>';
+    if(fromFile){const hint=document.createElement('p');hint.className='energy-hint';hint.textContent='Neste ficheiro local, a sessão dura enquanto a página estiver aberta. Abre a app por HTTPS para manter a sessão.';recovery.append(hint)}
+    form.before(recovery);backupRecovery=recovery;
+    manualAccess=document.createElement('button');manualAccess.type='button';manualAccess.className='secondary-action backup-manual-login';recovery.after(manualAccess);
+    manualAccess.addEventListener('click',()=>{useManualLogin=!useManualLogin;paint();if(useManualLogin)email.focus();else recovery.querySelector('input').focus()});
+    const input=recovery.querySelector('input'),button=recovery.querySelector('button'),message=recovery.querySelector('[role=status]');
+    const unlock=async()=>{if(button.disabled)return;button.disabled=true;try{const plain=backupLogin||await window.CasaBackupCrypto.decryptSupabase(savedLogin,input.value);const connected=await restoreImportedAccess(plain);message.textContent=connected?'Sessão iniciada com o acesso do backup.':'Acesso desbloqueado. Podes voltar a tentar ligar sem repetir a palavra-passe.';recovery.open=!connected}catch(e){message.textContent=e.message}finally{input.value='';button.disabled=false;paint()}};
+    button.addEventListener('click',unlock);
+    input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();void unlock()}});
+    paint();
+  }
+  void window.CasaBackupLoginResume?.consume(house).then(value=>{if(value)return restoreImportedAccess(value)}).catch(()=>paint('Não foi possível retomar o acesso importado. Usa Entrar com o acesso do backup.'));
   try { if (!fromFile && localStorage.getItem(storageKey)) connect(); }
   catch { paint('O armazenamento da sessão está indisponível neste navegador.'); }
 })();

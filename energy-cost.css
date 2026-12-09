@@ -61,8 +61,9 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.history-sync-indicator i { background: var(--shelly-activity-blue); }
-.history-sync-indicator[data-role="Emissor"] i { background: var(--shelly-ready-green); }
+.history-sync-indicator i { background: #9eafb8; }
+.history-sync-indicator[data-role="Emissor"] i,
+.history-sync-indicator[data-role="Recetor"][data-sync-ok="true"][data-disconnected="false"][data-emitter-inactive="false"] i { background: var(--shelly-ready-green); }
 .history-sync-indicator[aria-busy="true"] { opacity: .75; }
 .history-sync-indicator[hidden],
 .meteo-visible .history-sync-indicator,
@@ -76,8 +77,7 @@ body.room-power-mode .history-sync-indicator { display: none; }
   height: 12px;
   filter: drop-shadow(0 1px 2px #102f3b);
 }
-.history-sync-indicator[data-disconnected="true"] .history-sync-disconnected,
-.history-sync-indicator[data-sync-ok="true"]:not([data-disconnected="true"]) .history-sync-check { display: block; }
+.history-sync-indicator[data-disconnected="true"] .history-sync-disconnected { display: block; }
 
 body.history-sync-active { --history-sync-rail-space: calc(var(--plan-rail-width) + var(--rail-gap)); }
 @media (max-height:450px) {
@@ -88,3 +88,12 @@ body.history-sync-active { --history-sync-rail-space: calc(var(--plan-rail-width
     --rail-gap: 3px;
   }
 }
+
+/* Red only after the server confirms the writer lease has expired. */
+body button.history-sync-indicator[data-emitter-inactive="true"]{
+ background:linear-gradient(135deg,#bd4f4fe6,#882e38e6);
+ border-color:#ffb5af99;color:#fff4f1;
+ box-shadow:inset 0 1px 1px #ffffff26,0 4px 12px #4d0c1538;
+}
+body button.history-sync-indicator[data-emitter-inactive="true"] i{background:#ff7770;opacity:1}
+body button.history-sync-indicator[data-emitter-inactive="true"] small{color:inherit}

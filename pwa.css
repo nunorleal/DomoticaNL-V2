@@ -17,4 +17,4 @@
 }
 
 /* Keep the street texture behind both floors as the installed viewport settles. */
-body::before{min-height:calc(var(--app-viewport-height) + 10px)}
+body::before{min-height:calc(100vh + 10px);min-height:calc(100dvh + 10px)}

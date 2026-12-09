@@ -42,8 +42,11 @@
  document.addEventListener('click',e=>{if(performance.now()<suppressUntil&&e.target.closest('.floor-scene')){e.preventDefault();e.stopImmediatePropagation()}},true);
  const standalone = window.navigator?.standalone || window.matchMedia?.('(display-mode: standalone)').matches;
  const viewport = window.visualViewport;
+ const dynamicViewport = window.CSS?.supports?.('height', '100dvh') === true;
  let viewportHeight = 0;
  function fitViewport() {
+  // Match Duplex: native dynamic units follow iOS toolbar/rotation changes without a cached pixel height.
+  if (dynamicViewport) { document.documentElement.style.removeProperty('--app-viewport-height'); return; }
   if (!standalone) return;
   if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
   if (document.activeElement?.matches('input, textarea, [contenteditable="true"]')) return;
