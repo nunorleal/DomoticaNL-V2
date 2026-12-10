@@ -2,3 +2,7 @@
 
 .backup-supabase-recovery[hidden],.backup-supabase-recovery [hidden],.backup-manual-login[hidden]{display:none!important}
 .backup-supabase-recovery input{box-sizing:border-box;width:100%;min-width:0}
+
+.backup-supabase-fields [hidden]{display:none!important}
+.backup-supabase-fields details summary{cursor:pointer;font-size:12px;padding:8px 0;color:#426e8c}
+.backup-supabase-fields label{display:grid;gap:6px;margin:10px 0;font-size:13px}

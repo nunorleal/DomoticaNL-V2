@@ -4,10 +4,10 @@ async function check(dir,mode){
  const elements=new Map();const el=id=>{if(!elements.has(id))elements.set(id,{value:'',checked:false,hidden:false,textContent:'',classList:{toggle(){}},addEventListener(e,fn){this[e]=fn},click(){},append(){},prepend(){},remove(){}});return elements.get(id)};
  el('backup-include-cloud-key').checked=true;el('backup-password').value=el('backup-password-confirm').value='fixture-password';el(t2?'shelly-key':'cloud-key').value='FAKE-CLOUD';
  const cfg={key:mode==='receiver'?'':'FAKE-UNIFI',host:'fixture-console',site:'fixture-site',hostName:'Fixture',siteName:'Default',people:['Nuno','Joana','Gui'].map((name,i)=>({name,address:'192.0.2.'+(10+i),mac:''})),revision:1};
- let blob,downloaded=false;
+ let blob,downloaded=false,remembered=null;const login={server:'https://xnxkezilascdouyueukm.supabase.co',email:'fixture@example.invalid',password:'FAKE-SUPABASE'};
  const core={KEYS:{meteo:'meteo'},credentials(){return null},create(value){return {exportedAt:'2026-12-09T15:00:00Z',data:t2?{'casa-nl-shelly-cloud-v1':{server:'https://fixture.shelly.cloud'}}:value}},parse(x){return JSON.parse(x)}};
  const service=()=>({snapshot:()=>({}),backupSnapshot:()=>({}),presetSettings:()=>({}),value:()=>1});
- const win={CasaBackupCore:core,CasaBackupCrypto:Crypto,CasaPresence:{backupConfig:()=>cfg},CasaBackupSupabase:{credentials:async()=>null,clear(){}},CasaShelly:{hasUnsavedChanges:()=>false},CasaShellySetup:{isDirty:()=>false,snapshot:()=>({server:'https://fixture.shelly.cloud'})},CasaEnvironment:{getState:()=>({city:null,mode:'auto'})},CasaAddons:{veluxVisible:()=>true,bathroomFixturesVisible:()=>true},CasaEVRead:{layout:service()},CasaPlans:{},CasaDailyEnergyCore:{validate:v=>v}};
+ const win={CasaBackupCore:core,CasaBackupCrypto:Crypto,CasaPresence:{backupConfig:()=>cfg},CasaBackupSupabase:{credentials:async()=>login,clear(){},remember(value){assert(downloaded,'cache only after download');remembered=value}},CasaShelly:{hasUnsavedChanges:()=>false},CasaShellySetup:{isDirty:()=>false,snapshot:()=>({server:'https://fixture.shelly.cloud'})},CasaEnvironment:{getState:()=>({city:null,mode:'auto'})},CasaAddons:{veluxVisible:()=>true,bathroomFixturesVisible:()=>true},CasaEVRead:{layout:service()},CasaPlans:{},CasaDailyEnergyCore:{validate:v=>v}};
  for(const name of ['CasaPresenceRules','CasaPresenceHistory','CasaSensorHistory','CasaChristmasTree','CasaEnergyCost','CasaDailyEnergy','CasaApplianceTimerStore','CasaFanLayout','CasaDehumidifier','CasaHeater','CasaRoomNames','CasaWindows','CasaHome','CasaBannerSize','CasaAlarmLayout','CasaSensorLayout','CasaLabelLayout'])win[name]={...service(),flush(){},sync:async()=>{},resume(){}};
  const document={getElementById:el,querySelector:()=>({textContent:'fixture'}),body:{append(){}},createElement:()=>({click(){downloaded=true},remove(){}})};
  const storage={getItem:()=>null,setItem(){}};
@@ -16,7 +16,7 @@ async function check(dir,mode){
  await el('export-data').click();
  assert.equal(downloaded,true,el('backup-status').textContent);const data=JSON.parse(await blob.text());
  const unifi=t2?data.unifiCredentials:data.data.unifiCredentials;
- assert.equal(!!unifi,mode!=='receiver');assert.equal(el('backup-status').textContent.includes('não foi incluída'),mode==='receiver');
+ assert(remembered,'successful export caches encrypted Supabase access');assert.deepEqual(await Crypto.decryptSupabase(remembered,'fixture-password'),login);assert(!(await blob.text()).includes(login.password));assert.equal(!!unifi,mode!=='receiver');assert.equal(el('backup-status').textContent.includes('não foi incluída'),mode==='receiver');
  assert(!(await blob.text()).includes('FAKE-CLOUD'));assert(!(await blob.text()).includes('FAKE-UNIFI'));
  assert.equal(el('backup-password').value,'');console.log(path.basename(dir),mode,'exported; encrypted keys; accurate missing-key notice');
 }
