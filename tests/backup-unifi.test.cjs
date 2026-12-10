@@ -126,9 +126,9 @@ test('invalid and oversized UniFi settings fail before encryption', async () => 
 });
 
 
-test('receiver without a local UniFi key does not block exporting other credentials', () => {
+test('configured UniFi without its local key blocks incomplete protected backups', () => {
   assert.throws(() => Crypto.unifiConfig({...config, key: ''}), /chave de API/);
-  for (const key of ['', undefined, null]) assert.equal(Crypto.unifiForExport({...config, key}), null);
+  for (const key of ['', undefined, null]) assert.throws(() => Crypto.unifiForExport({...config, key}), /chave UniFi não está guardada/);
   assert.equal(Crypto.unifiForExport(null), null);
   assert.deepEqual(Crypto.unifiForExport(config), config);
 });

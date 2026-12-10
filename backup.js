@@ -11,7 +11,7 @@
  $('backup-include-cloud-key').addEventListener('change',syncEncryption);$('backup-restore-cloud-key').addEventListener('change',syncDecryption);$('settings-dialog').addEventListener('close',()=>{readGeneration++;clearPasswords()});syncEncryption();
 
  $('export-data').addEventListener('click',async()=>{
-  if(busy)return;const includeKey=$('backup-include-cloud-key').checked,generation=readGeneration;let missingUnifiKey=false;setBusy(true);
+  if(busy)return;const includeKey=$('backup-include-cloud-key').checked,generation=readGeneration;setBusy(true);
   try{
    if(window.CasaShelly?.hasUnsavedChanges())throw Error('Há alterações Shelly por guardar. Use Guardar configuração no menu Shelly Cloud antes de exportar.');
    await window.CasaHistorySyncAccess?.refresh();await window.CasaPresenceHistory?.sync(true);if(generation!==readGeneration)return;
@@ -25,9 +25,10 @@
    if(includeKey){
     const password=$('backup-password').value;if(password!==$('backup-password-confirm').value)throw Error('As palavras-passe do backup não coincidem.');
     const shelly={server:backup.data['casa-nl-shelly-cloud-v1']?.server,authKey:$('shelly-key').value.trim()};
-    const unifi=window.CasaPresence?.backupConfig?.(),supabase=await window.CasaBackupSupabase.credentials(password);
-    const unifiCredentials=CasaBackupCrypto.unifiForExport(unifi);missingUnifiKey=!!unifi&&!unifiCredentials;
-    if(!shelly.authKey&&!unifiCredentials&&!supabase)throw Error(missingUnifiKey?'A chave UniFi não está guardada neste dispositivo. Introduza-a em Definições → Presenças → Configurar presenças · UniFi, ou exporte sem incluir chaves.':'Não há chaves guardadas neste dispositivo para incluir.');
+    const unifi=window.CasaPresence?.backupConfig?.();
+    const unifiCredentials=CasaBackupCrypto.unifiForExport(unifi);
+    const supabase=await window.CasaBackupSupabase.credentials(password);
+    if(!shelly.authKey&&!unifiCredentials&&!supabase)throw Error('Não há chaves guardadas neste dispositivo para incluir.');
     status('A encriptar as chaves localmente…');
     if(shelly.authKey)backup.shellyCredentials=await CasaBackupCrypto.encrypt(shelly,password);
     if(supabase)backup.supabaseCredentials=await CasaBackupCrypto.encryptSupabase(supabase,password);
@@ -40,7 +41,7 @@
    const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
    const now=new Date(),pad=value=>String(value).padStart(2,'0');
    const date=[now.getFullYear(),pad(now.getMonth()+1),pad(now.getDate())].join('-'),time=[now.getHours(),now.getMinutes(),now.getSeconds()].map(pad).join('-');
-   a.href=url;a.download=`T2-NL-${date}_${time}.json`;a.click();window.CasaBackupSupabase.remember?.(backup.supabaseCredentials);setTimeout(()=>URL.revokeObjectURL(url),60000);status((includeKey?'Cópia JSON exportada com as chaves disponíveis encriptadas (Shelly Cloud, UniFi e Supabase).':'Cópia JSON exportada sem chaves Shelly Cloud, UniFi ou acesso Supabase.')+(missingUnifiKey?' Atenção: a chave UniFi não foi incluída porque não está guardada neste dispositivo. Para a incluir, configure-a em Definições → Presenças → Configurar presenças · UniFi e exporte novamente.':''));
+   a.href=url;a.download=`T2-NL-${date}_${time}.json`;a.click();window.CasaBackupSupabase.remember?.(backup.supabaseCredentials);setTimeout(()=>URL.revokeObjectURL(url),60000);status((includeKey?'Cópia JSON exportada com as chaves disponíveis encriptadas (Shelly Cloud, UniFi e Supabase).':'Cópia JSON exportada sem chaves Shelly Cloud, UniFi ou acesso Supabase.'));
   }catch(e){window.CasaDailyEnergy?.resume();window.CasaSensorHistory?.resume();window.CasaPresenceHistory?.resume();status(e.message||'Não foi possível exportar os dados.',true)}finally{clearPasswords();setBusy(false)}
  });
  $('import-data').addEventListener('click',()=>{clear();$('backup-file').click()});

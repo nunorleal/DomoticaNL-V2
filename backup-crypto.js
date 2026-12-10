@@ -43,10 +43,10 @@
   clean.revision=value.revision??0;
   return clean;
  }
- // A receiver can have synchronised settings without a locally stored API key.
+ // A protected backup must not silently omit the key of a configured UniFi account.
  function unifiForExport(value){
   if(value==null)return null;
-  if(value.key===undefined||value.key===null||value.key==='')return null;
+  if(value.key===undefined||value.key===null||value.key==='')throw Error('A chave UniFi não está guardada neste dispositivo. Para a incluir no JSON, exporte no dispositivo onde está guardada ou configure-a em Definições → Presenças → Configurar presenças · UniFi.');
   return unifiConfig(value);
  }
  function validateUnifi(value){
