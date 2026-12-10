@@ -1,3 +1,6 @@
+/* Keep focus sizing valid on Samsung browsers without dynamic viewport units. */
+:root { --meteo-viewport-unit: 1vh; }
+@supports (height: 100dvh) { :root { --meteo-viewport-unit: 1dvh; } }
 :root {
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   color: #fff;
@@ -1557,31 +1560,31 @@ button:disabled {
 .real-temperature{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;margin:5px 0 8px;font-size:13px;line-height:1.3;color:#ffffffe0;letter-spacing:0}.real-temperature>span{font-size:12px;font-weight:450;color:#ffffffb8}.real-temperature>strong{font-size:20px;font-weight:550;letter-spacing:-.3px;font-variant-numeric:tabular-nums}.real-temperature>small{font-size:10px;color:#ffffffb8}.real-temperature[data-status=last]{color:#fff4d6}@media(max-width:600px){.real-temperature>strong{font-size:18px}.real-temperature{margin-bottom:6px}}
 
 /* The weather view dismisses on tap outside the activity buttons. */
-main.focus-view{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:3dvh 3vw;display:flex;align-items:center;justify-content:center;overflow:hidden}
+main.focus-view{position:fixed;inset:0;width:100%;max-width:none;height:calc(100 * var(--meteo-viewport-unit));min-height:0;margin:0;padding:calc(3 * var(--meteo-viewport-unit)) 3vw;display:flex;align-items:center;justify-content:center;overflow:hidden}
 main.focus-view>:not(.hero,.focus-dismiss){display:none!important}
-.focus-view .hero{width:min(94vw,1100px);max-width:none;min-height:90dvh;max-height:94dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2dvh;margin:0;padding:0;text-align:center}
-.focus-view .hero .date>span{font-size:clamp(26px,min(6vw,5dvh),54px);line-height:1.15}
-.focus-view .hero .date p{font-size:clamp(16px,min(3vw,3dvh),28px);margin:7px 0 0}
-.focus-view .hero .clock{font-size:clamp(76px,min(30vw,26dvh),320px);line-height:1;letter-spacing:-.04em;margin:1dvh 0;width:auto;max-width:100%;white-space:nowrap}
+.focus-view .hero{width:min(94vw,1100px);max-width:none;min-height:calc(90 * var(--meteo-viewport-unit));max-height:calc(94 * var(--meteo-viewport-unit));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.2 * var(--meteo-viewport-unit));margin:0;padding:0;text-align:center}
+.focus-view .hero .date>span{font-size:clamp(26px,min(6vw,calc(5 * var(--meteo-viewport-unit))),54px);line-height:1.15}
+.focus-view .hero .date p{font-size:clamp(16px,min(3vw,calc(3 * var(--meteo-viewport-unit))),28px);margin:7px 0 0}
+.focus-view .hero .clock{font-size:clamp(76px,min(30vw,calc(26 * var(--meteo-viewport-unit))),320px);line-height:1;letter-spacing:-.04em;margin:calc(1 * var(--meteo-viewport-unit)) 0;width:auto;max-width:100%;white-space:nowrap}
 .focus-view .hero .clock .seconds{font-size:.2em;letter-spacing:0}.focus-view .hero .clock .period{font-size:.13em;letter-spacing:0}
-.focus-view .hero .location{margin:0;gap:8px}.focus-view .hero .location h1{font-size:clamp(20px,min(4vw,4dvh),36px)}.focus-view .hero .location svg{width:24px;height:24px}
-.focus-view .hero .current-summary{width:auto;max-width:100%;margin:2dvh 0 0;gap:clamp(18px,3vw,42px);justify-content:center;align-items:center}
-.focus-view .hero .current-summary>.weather-icon{width:clamp(100px,min(23vw,22dvh),240px);height:clamp(90px,min(21vw,20dvh),220px);flex-shrink:0}
-.focus-view .hero .temperature{font-size:clamp(68px,min(18vw,17dvh),180px);line-height:1.05}
-.focus-view .hero .condition h2{font-size:clamp(20px,min(4vw,3.8dvh),36px);line-height:1.2}
-.focus-view .hero .condition p{font-size:clamp(13px,min(2.5vw,2.5dvh),24px);line-height:1.4}
-.focus-view .hero .real-temperature{font-size:clamp(15px,min(3vw,3dvh),28px)}
-.focus-view .hero .sun-times{font-size:clamp(13px,min(2.5vw,2.5dvh),22px);margin:2dvh 0 0;gap:24px}.focus-view .hero .sun-times svg{width:23px;height:23px}
+.focus-view .hero .location{margin:0;gap:8px}.focus-view .hero .location h1{font-size:clamp(20px,min(4vw,calc(4 * var(--meteo-viewport-unit))),36px)}.focus-view .hero .location svg{width:24px;height:24px}
+.focus-view .hero .current-summary{width:auto;max-width:100%;margin:calc(2 * var(--meteo-viewport-unit)) 0 0;gap:clamp(18px,3vw,42px);justify-content:center;align-items:center}
+.focus-view .hero .current-summary>.weather-icon{width:clamp(100px,min(23vw,calc(22 * var(--meteo-viewport-unit))),240px);height:clamp(90px,min(21vw,calc(20 * var(--meteo-viewport-unit))),220px);flex-shrink:0}
+.focus-view .hero .temperature{font-size:clamp(68px,min(18vw,calc(17 * var(--meteo-viewport-unit))),180px);line-height:1.05}
+.focus-view .hero .condition h2{font-size:clamp(20px,min(4vw,calc(3.8 * var(--meteo-viewport-unit))),36px);line-height:1.2}
+.focus-view .hero .condition p{font-size:clamp(13px,min(2.5vw,calc(2.5 * var(--meteo-viewport-unit))),24px);line-height:1.4}
+.focus-view .hero .real-temperature{font-size:clamp(15px,min(3vw,calc(3 * var(--meteo-viewport-unit))),28px)}
+.focus-view .hero .sun-times{font-size:clamp(13px,min(2.5vw,calc(2.5 * var(--meteo-viewport-unit))),22px);margin:calc(2 * var(--meteo-viewport-unit)) 0 0;gap:24px}.focus-view .hero .sun-times svg{width:23px;height:23px}
 .focus-dismiss{position:fixed;inset:0;z-index:20;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:#fff;cursor:pointer;touch-action:manipulation;outline:none;box-shadow:none}
 .focus-dismiss:hover,.focus-dismiss:focus-visible{background:transparent;outline:none;box-shadow:none}.focus-dismiss span{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:11px;letter-spacing:.04em;opacity:.6;text-shadow:0 1px 4px #0009}
-.focus-view .hero .real-temperature strong{font-size:clamp(22px,min(4vw,3.6dvh),36px)}.focus-view .hero .real-temperature>span{font-size:clamp(12px,min(2vw,2dvh),18px)}
+.focus-view .hero .real-temperature strong{font-size:clamp(22px,min(4vw,calc(3.6 * var(--meteo-viewport-unit))),36px)}.focus-view .hero .real-temperature>span{font-size:clamp(12px,min(2vw,calc(2 * var(--meteo-viewport-unit))),18px)}
 
 /* Red-only night palette covers every visual layer, including settings and focus view.
    Multiplication removes green/blue channels without changing layout or hit targets. */
 .night-red-filter{position:fixed;inset:0;z-index:10000;pointer-events:none;mix-blend-mode:multiply}
 
 /* Red night: a black background and clear red foreground, without the old double dimming. */
-.meteo-app{min-height:100dvh}
+.meteo-app{min-height:calc(100 * var(--meteo-viewport-unit))}
 .meteo-app.red-night{background:#000;isolation:isolate}
 /* The tint must blend with an opaque black surface, including on iPad Safari. */
 .red-night .landscape{display:none}
@@ -1650,7 +1653,7 @@ main.focus-view>:not(.hero,.focus-dismiss){display:none!important}
 .hero .bedroom-climate{width:100%;box-sizing:border-box;margin:20px auto 0;padding:17px 18px 13px;color:#fff;text-align:center;flex-shrink:0}
 .bedroom-climate-heading{display:flex;align-items:center;gap:12px;margin:0 5px 14px;text-align:left;font-size:17px}.bedroom-climate-heading>svg{width:28px;height:28px;flex-shrink:0}.bedroom-climate-heading strong{font-weight:650}.bedroom-climate-heading span{font-weight:400}.bedroom-climate-heading .bedroom-climate-source{width:22px;height:22px;margin-left:auto;color:#83cfff}
 .bedroom-climate-values{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bedroom-climate-value{display:flex;align-items:center;justify-content:center;gap:15px;min-width:0;padding:17px 10px;background:#bed9ef19;border:1px solid #d2e6f333;border-radius:20px}.bedroom-climate-value>svg{width:34px;height:42px;flex-shrink:0;color:#8bd5ff}.bedroom-climate-value>div{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.bedroom-climate-value strong{font-size:clamp(25px,3.3vw,38px);line-height:1.1;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}.bedroom-climate-value span{font-size:13px;color:#d0dce6}.bedroom-climate-updated{font-size:11px;line-height:1.4;margin:12px 0 0;color:#e2edf5}.bedroom-climate[data-quality=last] .bedroom-climate-updated,.bedroom-climate[data-quality=unavailable] .bedroom-climate-updated{color:#ffe3b0}
-.focus-view .hero.has-bedroom-climate .clock{font-size:clamp(64px,min(26vw,20dvh),240px)}.focus-view .hero.has-bedroom-climate .temperature{font-size:clamp(52px,min(15vw,12dvh),130px)}.focus-view .hero .bedroom-climate{margin-top:1dvh;padding:12px 15px 10px}.focus-view .bedroom-climate-heading{margin-bottom:9px}.focus-view .bedroom-climate-value{padding:12px 9px}.focus-view .bedroom-climate-updated{margin-top:8px}
+.focus-view .hero.has-bedroom-climate .clock{font-size:clamp(64px,min(26vw,calc(20 * var(--meteo-viewport-unit))),240px)}.focus-view .hero.has-bedroom-climate .temperature{font-size:clamp(52px,min(15vw,calc(12 * var(--meteo-viewport-unit))),130px)}.focus-view .hero .bedroom-climate{margin-top:calc(1 * var(--meteo-viewport-unit));padding:12px 15px 10px}.focus-view .bedroom-climate-heading{margin-bottom:9px}.focus-view .bedroom-climate-value{padding:12px 9px}.focus-view .bedroom-climate-updated{margin-top:8px}
 .red-night .bedroom-climate-value{background:#000;border-color:#ffffff30}.red-night .bedroom-climate-value>svg,.red-night .bedroom-climate-source{color:#fff}
 @media(max-width:480px){.hero .bedroom-climate{padding:13px 11px 10px;border-radius:23px;margin-top:16px}.bedroom-climate-heading{gap:8px;font-size:13px;margin-bottom:10px}.bedroom-climate-heading>svg{width:23px;height:23px}.bedroom-climate-values{gap:9px}.bedroom-climate-value{gap:6px;padding:13px 5px;border-radius:16px}.bedroom-climate-value>svg{width:23px;height:33px}.bedroom-climate-value strong{font-size:24px}.bedroom-climate-value span{font-size:11px}.bedroom-climate-updated{font-size:10px}}
 
@@ -1666,21 +1669,21 @@ main.focus-view>:not(.hero,.focus-dismiss){display:none!important}
 .meteo-activity-name>svg{width:12px;height:12px;flex:none;color:inherit;opacity:.85}
 .meteo-activity-time{font-size:14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .activity-device-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.activity-device-options label{margin:0}.activity-device-options input{flex-shrink:0}
-.focus-view .hero.has-activity{--activity-clock:18dvh;--activity-temperature:11dvh;--activity-symbol:20dvh;gap:0}
-.focus-view .hero.has-activity[data-activity-rows="2"]{--activity-clock:16dvh;--activity-temperature:10dvh;--activity-symbol:18dvh}
-.focus-view .hero.has-activity[data-activity-rows="3"]{--activity-clock:14dvh;--activity-temperature:9dvh;--activity-symbol:16dvh}
-.focus-view .hero.has-activity .clock{font-size:clamp(55px,min(25vw,var(--activity-clock)),220px);margin:.4dvh 0}
+.focus-view .hero.has-activity{--activity-clock:calc(18 * var(--meteo-viewport-unit));--activity-temperature:calc(11 * var(--meteo-viewport-unit));--activity-symbol:calc(20 * var(--meteo-viewport-unit));gap:0}
+.focus-view .hero.has-activity[data-activity-rows="2"]{--activity-clock:calc(16 * var(--meteo-viewport-unit));--activity-temperature:calc(10 * var(--meteo-viewport-unit));--activity-symbol:calc(18 * var(--meteo-viewport-unit))}
+.focus-view .hero.has-activity[data-activity-rows="3"]{--activity-clock:calc(14 * var(--meteo-viewport-unit));--activity-temperature:calc(9 * var(--meteo-viewport-unit));--activity-symbol:calc(16 * var(--meteo-viewport-unit))}
+.focus-view .hero.has-activity .clock{font-size:clamp(55px,min(25vw,var(--activity-clock)),220px);margin:calc(.4 * var(--meteo-viewport-unit)) 0}
 .focus-view .hero.has-activity .temperature{font-size:clamp(45px,min(14vw,var(--activity-temperature)),120px)}
-.focus-view .hero.has-activity .current-summary{margin-top:1dvh;gap:clamp(14px,2.5vw,30px)}
+.focus-view .hero.has-activity .current-summary{margin-top:calc(1 * var(--meteo-viewport-unit));gap:clamp(14px,2.5vw,30px)}
 .focus-view .hero.has-activity .current-summary>.current-weather-symbol{height:min(var(--weather-reading-height,160px),var(--activity-symbol));width:min(var(--weather-reading-height,160px),var(--activity-symbol),36vw)}
-.focus-view .hero.has-activity .sun-times{margin-top:.6dvh}.focus-view .hero.has-activity .bedroom-climate{padding:10px 13px 9px;margin-top:.6dvh}.focus-view .hero.has-activity .bedroom-climate-heading{margin-bottom:7px}.focus-view .hero.has-activity .bedroom-climate-value{padding:9px 7px}
+.focus-view .hero.has-activity .sun-times{margin-top:calc(.6 * var(--meteo-viewport-unit))}.focus-view .hero.has-activity .bedroom-climate{padding:10px 13px 9px;margin-top:calc(.6 * var(--meteo-viewport-unit))}.focus-view .hero.has-activity .bedroom-climate-heading{margin-bottom:7px}.focus-view .hero.has-activity .bedroom-climate-value{padding:9px 7px}
 .red-night .meteo-activity-device>svg{color:inherit}
 @media(max-width:580px){.meteo-activity-device{grid-template-columns:17px minmax(0,1fr);gap:2px 5px;padding:5px 6px;min-height:38px}.meteo-activity-device>svg{width:16px;height:16px}.meteo-activity-time{grid-column:1 / -1;min-width:0;font-size:11px;white-space:normal;text-align:right}.meteo-activity-name{font-size:11px}.meteo-activity-row{gap:7px}.activity-device-options{grid-template-columns:1fr}}
-@media(max-height:650px){.focus-view .hero.has-activity .date>span{font-size:clamp(17px,3dvh,24px)}.focus-view .hero.has-activity .date p{font-size:12px}.focus-view .hero.has-activity .clock{font-size:clamp(44px,var(--activity-clock),110px)}.focus-view .hero.has-activity .bedroom-climate-value{padding:5px}.focus-view .hero.has-activity .bedroom-climate-heading{font-size:12px;margin-bottom:5px}.focus-view .hero.has-activity .meteo-activity-device{min-height:32px;padding-top:5px;padding-bottom:5px}.focus-view .hero.has-activity .condition h2{font-size:17px}.focus-view .hero.has-activity .condition p{font-size:12px}}
+@media(max-height:650px){.focus-view .hero.has-activity .date>span{font-size:clamp(17px,calc(3 * var(--meteo-viewport-unit)),24px)}.focus-view .hero.has-activity .date p{font-size:12px}.focus-view .hero.has-activity .clock{font-size:clamp(44px,var(--activity-clock),110px)}.focus-view .hero.has-activity .bedroom-climate-value{padding:5px}.focus-view .hero.has-activity .bedroom-climate-heading{font-size:12px;margin-bottom:5px}.focus-view .hero.has-activity .meteo-activity-device{min-height:32px;padding-top:5px;padding-bottom:5px}.focus-view .hero.has-activity .condition h2{font-size:17px}.focus-view .hero.has-activity .condition p{font-size:12px}}
 /* Remove legacy clock minimum heights: font size alone cannot release that space. */
 .focus-view .hero.has-activity .clock{min-height:0}
 @media(max-height:850px){
- .focus-view .hero.has-activity .date>span{font-size:clamp(22px,min(4vw,3.8dvh),30px)}
+ .focus-view .hero.has-activity .date>span{font-size:clamp(22px,min(4vw,calc(3.8 * var(--meteo-viewport-unit))),30px)}
  .focus-view .hero.has-activity .date p{font-size:14px;margin-top:4px}
  .focus-view .hero.has-activity .condition h2{font-size:20px;margin-top:2px;margin-bottom:3px}
  .focus-view .hero.has-activity .condition p{font-size:13px;line-height:1.25;margin:3px 0}
@@ -1800,11 +1803,11 @@ main.focus-view>:not(.hero,.focus-dismiss){display:none!important}
 }
 .home-presence-person img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .home-presence-person svg { width: 60%; height: 60%; }
-.focus-view .hero .home-presence { margin-top: .6dvh; padding: 6px 18px; }
+.focus-view .hero .home-presence { margin-top: calc(.6 * var(--meteo-viewport-unit)); padding: 6px 18px; }
 /* Keep the face buttons above the full-screen dismiss surface, including the glass stacking context. */
 .focus-view .hero .home-presence { position: relative; z-index: 21; pointer-events: none; }
-.focus-view .home-presence-person { pointer-events: auto; width: clamp(36px, 5dvh, 54px); height: clamp(36px, 5dvh, 54px); }
-.focus-view .hero.has-home-presence .clock { font-size: clamp(55px, min(25vw, 18dvh), 220px); min-height: 0; }
+.focus-view .home-presence-person { pointer-events: auto; width: clamp(36px, calc(5 * var(--meteo-viewport-unit)), 54px); height: clamp(36px, calc(5 * var(--meteo-viewport-unit)), 54px); }
+.focus-view .hero.has-home-presence .clock { font-size: clamp(55px, min(25vw, calc(18 * var(--meteo-viewport-unit))), 220px); min-height: 0; }
 .red-night .home-presence-person { border-color: currentColor; background: #000; }
 .red-night .home-presence-person img { filter: grayscale(1); }
 @media (max-width:480px) {
@@ -1834,16 +1837,16 @@ button.home-presence-access{border:0;background:transparent;color:inherit;paddin
 .focus-view .home-presence-access{pointer-events:auto}
 
 /* Clock glyphs must keep their own line box when the focus view has many banners. */
-main.focus-view{overflow-y:auto;flex-direction:column;justify-content:flex-start;align-items:center;padding-bottom:max(32px,3dvh)}
+main.focus-view{overflow-y:auto;flex-direction:column;justify-content:flex-start;align-items:center;padding-bottom:max(32px,calc(3 * var(--meteo-viewport-unit)))}
 .focus-view .hero{flex-shrink:0;max-height:none;margin-block:auto}
 .focus-view .hero .clock{flex-shrink:0}
 .focus-view .hero .location{flex-shrink:0;margin-top:8px}
 .focus-view .hero.has-home-presence.has-activity .clock{font-size:clamp(44px,min(25vw,var(--activity-clock)),220px)}
-.focus-view .hero.has-activity .date>span{font-size:clamp(22px,min(5vw,4dvh),38px)}
-.focus-view .hero.has-activity .date p{font-size:clamp(14px,min(3vw,2.5dvh),22px)}
-.focus-view .hero.has-activity .location h1{font-size:clamp(20px,min(4vw,3dvh),30px)}
-.focus-view .hero.has-activity .condition h2{font-size:clamp(18px,min(4vw,3dvh),30px)}
-.focus-view .hero.has-activity .condition p{font-size:clamp(12px,min(2.5vw,2dvh),20px)}
+.focus-view .hero.has-activity .date>span{font-size:clamp(22px,min(5vw,calc(4 * var(--meteo-viewport-unit))),38px)}
+.focus-view .hero.has-activity .date p{font-size:clamp(14px,min(3vw,calc(2.5 * var(--meteo-viewport-unit))),22px)}
+.focus-view .hero.has-activity .location h1{font-size:clamp(20px,min(4vw,calc(3 * var(--meteo-viewport-unit))),30px)}
+.focus-view .hero.has-activity .condition h2{font-size:clamp(18px,min(4vw,calc(3 * var(--meteo-viewport-unit))),30px)}
+.focus-view .hero.has-activity .condition p{font-size:clamp(12px,min(2.5vw,calc(2 * var(--meteo-viewport-unit))),20px)}
 
 /* The expanded clock shows one activity row; the ellipsis opens the complete normal view. */
 .focus-view .hero .meteo-activity[data-has-more=true]{position:relative;box-sizing:border-box;padding-right:40px}
