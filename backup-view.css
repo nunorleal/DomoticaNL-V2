@@ -1,0 +1,7 @@
+.backup-settings[data-backup-mode="import"] .backup-export-only{display:none!important}
+.backup-import-options{margin:12px 0;color:inherit}
+.backup-import-options>summary{cursor:pointer;padding:8px 0;font-size:13px;font-weight:500;color:#426e8c}
+.backup-import-options[open]>summary{margin-bottom:8px}
+.backup-import-options #backup-summary{font-size:12px;line-height:1.55}
+.backup-import-file{margin:0 0 14px;font-size:12px;overflow-wrap:anywhere;color:#63849c}
+.backup-settings #backup-preview[hidden]{display:none!important}
