@@ -1,0 +1,10 @@
+#settings-dialog .screen-awake-setting{width:100%;margin:0 0 10px;text-align:left;gap:12px}
+.screen-awake-setting>svg{width:24px;height:24px;flex:none;color:#63849c}
+.screen-awake-copy{display:grid;gap:4px;flex:1;min-width:0}
+.screen-awake-status{font-size:11px;font-weight:400;line-height:1.4;color:#63849c}
+#settings-dialog.settings-submenu-open .screen-awake-setting{display:none}
+.screen-awake-video{position:fixed;left:-10px;top:-10px;width:1px;height:1px;opacity:.01;pointer-events:none}
+.screen-awake-setting .row-check{display:grid;place-items:center;flex:none;width:24px;min-width:24px;height:24px;border:1.5px solid #808080;border-radius:8px;color:white;background:white;box-shadow:none}
+.screen-awake-setting[aria-checked="true"] .row-check{border-color:#426e8c;background:#426e8c}
+.screen-awake-setting .row-check svg{width:19px;height:19px;stroke-width:3}
+.screen-awake-setting[aria-checked="false"] .row-check svg{visibility:hidden}

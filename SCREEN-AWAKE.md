@@ -1,0 +1,17 @@
+# Manter ecrã sempre ativo
+
+Opção local no topo das Definições, desativada por omissão. O controlador usa exclusivamente `casa-device-screen-awake-t2-v1` ou `casa-device-screen-awake-duplex-v1` no localStorage; não inclui esta preferência nas listas de preferências Supabase nem nos JSONs. Cada navegador/instalação mantém a sua opção. Ao reabrir, a preferência é lida e a aquisição é novamente tentada.
+
+A API nativa `navigator.wakeLock.request('screen')` tem prioridade. O estado Ativo só é apresentado quando existe um sentinel adquirido; release, erro, visibilidade e pagehide são acompanhados. Desativar, sair da página ou ocultá-la liberta o sentinel; regressar por visibilitychange, pageshow ou focus volta a pedi-lo. Aquisições tardias são libertadas se a preferência mudar. Não repetir pedidos em ciclo quando o sistema recusa; um novo toque ou regresso permite tentar novamente. A API pode recusar por políticas do sistema, energia ou contexto sem HTTPS. A página tem de permanecer em primeiro plano; não promete execução do emissor em segundo plano.
+
+Quando a API não existe, usa a técnica de vídeo local da NoSleep.js 0.12.0, sem o seu ramo antigo que recarrega páginas. `assets/awake-silent.webm/mp4` provêm de https://github.com/richtr/NoSleep.js/tree/v0.12.0 (MIT em vendor/NOSLEEP-LICENSE.txt). Os dois contêm silêncio digital (ffmpeg volumedetect: máximo e média -91 dB). Mantêm o canal de áudio tecnicamente não silenciado, porque Chromium pode não adquirir bloqueio para vídeo oculto com muted; não há amostras de áudio audíveis. Sem reprodução externa, áudio sintetizado ou recarregamentos. A reprodução é tentada ao ativar/regressar, e novamente num gesto se as regras de autoplay a recusarem. Toques dentro da MeteoNL da mesma origem também permitem tentar. A alternativa é identificada como reprodução, nunca como um Wake Lock confirmado. A sua eficácia física depende do navegador e precisa de validação no aparelho.
+
+## Samsung Galaxy Tab A 2016 SM-T580 / Android 8.1
+
+Detetar capacidades, não a marca. Chrome Android oferece a API desde 84; a última versão de Chrome para Android 8/9 é 138. Um Chrome compatível atualizado e HTTPS deve usar a API nativa também numa instalação pelo ícone. Um Samsung Internet ou WebView antigo pode precisar da alternativa. Não é possível garantir comportamento físico do hardware sem um teste no Samsung: ativar a opção, confirmar o estado nas Definições, aguardar além do tempo de bloqueio normal, voltar de outra app e repetir. Não alterar opções de sistema ou o papel de emissor.
+
+Fontes: https://developer.chrome.com/docs/capabilities/web-apis/wake-lock ; https://support.google.com/chrome/blog/352616098/sunsetting-chrome-support-for-android-8-0-oreo-and-android-9-0-pie ; https://github.com/richtr/NoSleep.js/tree/v0.12.0 ; https://chromium.googlesource.com/chromium/src/+/a0743f978ed3dd32db13a1d1fb371ab21cca1b8b .
+
+## Validação
+
+`node --test tests/screen-awake.test.cjs` cobre estado real, preferência, reabertura, revogação, segundo plano, bfcache, pedidos tardios, recusa e alternativa. `python3 tests/screen-awake-fixture.py /tmp/wake-check.html native` (ou video) gera uma página isolada com API simulada ou ficheiros de vídeo locais; não chama equipamentos, serviços ou bloqueios reais. O caminho da fixture deve permitir ler assets para testar os codecs locais. Estado visual e desativação verificados em WebKit para as duas apps. Testar no hardware continua necessário.

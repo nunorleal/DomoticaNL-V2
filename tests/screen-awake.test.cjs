@@ -1,0 +1,23 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {create}=require('../screen-awake-core.js');
+const key='casa-device-screen-awake-v1',tick=()=>new Promise(r=>setImmediate(r));
+function fixture(options={}){
+ const doc=new EventTarget(),win=new EventTarget();doc.hidden=false;
+ const values=new Map(options.values||[]),locks=[],calls=[],events=[];
+ const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+ const sentinel=()=>{const v=new EventTarget();v.released=false;v.release=async()=>{v.released=true;v.dispatchEvent(new Event('release'))};locks.push(v);return v};
+ const request=options.request||(()=>Promise.resolve(sentinel()));
+ const nav=options.video?{}:{wakeLock:{request:type=>{calls.push(type);return request(sentinel)}}};
+ let video;const createVideo=()=>video={paused:true,play(){if(options.rejectVideo)return Promise.reject(Error('gesture'));this.paused=false;return Promise.resolve()},pause(){this.paused=true}};
+ const controller=create({doc,win,nav,storage,createVideo,change:s=>events.push(s)});
+ return {doc,win,values,locks,calls,events,controller,get video(){return video}};
+}
+test('off by default; enabling uses screen lock and only the device key',async()=>{const f=fixture();assert.equal(f.calls.length,0);await f.controller.set(true);assert.deepEqual(f.calls,['screen']);assert.equal(f.controller.snapshot().state,'active');assert.deepEqual([...f.values],[[key,'1']]);await f.controller.set(false);assert(f.locks[0].released);assert.equal(f.controller.snapshot().state,'off')});
+test('visibility releases and reacquires once when foreground returns',async()=>{const f=fixture();await f.controller.set(true);f.doc.hidden=true;f.doc.dispatchEvent(new Event('visibilitychange'));await tick();assert(f.locks[0].released);assert.equal(f.controller.snapshot().state,'suspended');f.doc.hidden=false;f.doc.dispatchEvent(new Event('visibilitychange'));f.win.dispatchEvent(new Event('focus'));await tick();assert.equal(f.calls.length,2);assert.equal(f.controller.snapshot().state,'active')});
+test('preference restores after reopening; no shared storage needed',async()=>{const f=fixture({values:[[key,'1']]});await tick();assert.equal(f.calls.length,1);assert.equal(f.controller.snapshot().state,'active');f.controller.dispose();const g=fixture({values:[...f.values]});await tick();assert.equal(g.controller.snapshot().state,'active')});
+test('pending acquire after disabling is released without showing active',async()=>{let resolve;const f=fixture({request:sentinel=>new Promise(r=>resolve=()=>r(sentinel()))});const pending=f.controller.set(true);await f.controller.set(false);resolve();await pending;assert(f.locks[0].released);assert.equal(f.controller.snapshot().state,'off')});
+test('pagehide while acquire is pending does not restart before pageshow',async()=>{let resolve;const f=fixture({request:sentinel=>new Promise(r=>resolve=()=>r(sentinel()))});const pending=f.controller.set(true);f.win.dispatchEvent(new Event('pagehide'));resolve();await pending;await tick();assert.equal(f.calls.length,1);assert(f.locks[0].released);f.win.dispatchEvent(new Event('pageshow'));assert.equal(f.calls.length,2);resolve();await tick();assert.equal(f.controller.snapshot().state,'active')});
+test('system release shows real state and a later touch retries',async()=>{const f=fixture();await f.controller.set(true);await f.locks[0].release();assert.equal(f.controller.snapshot().state,'released');f.doc.dispatchEvent(new Event('touchend'));await tick();assert.equal(f.controller.snapshot().state,'active')});
+test('API denial stays blocked, without claiming native success or starting video',async()=>{const f=fixture({request:()=>Promise.reject(Error('denied'))});await f.controller.set(true);assert.equal(f.controller.snapshot().state,'blocked');assert.equal(f.video,undefined);assert.equal(f.calls.length,1)});
+test('silent fallback reports playback separately and pauses when disabled',async()=>{const f=fixture({video:true});await f.controller.set(true);assert.equal(f.controller.snapshot().state,'playing');assert.equal(f.controller.snapshot().method,'video');await f.controller.set(false);assert(f.video.paused);assert.equal(f.controller.snapshot().state,'off')});
+test('autoplay rejection waits for a gesture, retaining the device preference',async()=>{const f=fixture({video:true,rejectVideo:true});await f.controller.set(true);assert.equal(f.controller.snapshot().state,'gesture');assert.equal(f.values.get(key),'1');f.video.play=function(){this.paused=false;return Promise.resolve()};f.doc.dispatchEvent(new Event('touchend'));await tick();assert.equal(f.controller.snapshot().state,'playing')});
