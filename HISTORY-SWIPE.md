@@ -1,0 +1,7 @@
+# Swipe nos históricos
+
+Energia, temperatura/humidade e presenças preservam os handlers de navegação existentes. Arrastar para a direita abre o período anterior, para a esquerda o seguinte. Os botões mantêm o limite do período atual e o seletor de dia/semana/mês/ano define o intervalo avançado.
+
+Correção: ao transferir a captura implícita de um ponto SVG/barra para o dialog, o navegador emite lostpointercapture no filho. Esse evento propaga-se para o dialog, mas não significa que este perdeu a sua captura. Apenas uma perda real da captura no próprio dialog cancela o swipe. Os contentores de gráficos e os scroll containers mais próximos também usam touch-action:pan-y pinch-zoom, para não entregar o gesto horizontal ao scroll interno. Mantidos limiares, scroll vertical, pinch, botões de formulário e supressão do clique depois de arrastar.
+
+`python3 tests/history-chart-swipe-fixture.py /tmp/history-swipe.html` cria uma página sem dados reais ou transporte. Reutiliza os blocos de gestos das três vistas e o calendário real, com datas fictícias. Simula PointerEvents e a transferência de captura que emitia lostpointercapture no filho. A versão anterior falha no primeiro swipe sobre uma barra. A corrigida passa nos três históricos, quatro períodos, 768×1024 e 390×844, com seleção por toque, cancelamento por perda real/pinch, movimento vertical e limite da data atual. Não substitui a confirmação de gestos físicos no iPad/iPhone/Samsung.

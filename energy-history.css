@@ -30,3 +30,6 @@
 
 /* Reserve horizontal gestures for date navigation, retaining vertical scroll and pinch zoom. */
 #energy-history-dialog{touch-action:pan-y pinch-zoom}
+
+/* The nearest chart scroller must reserve horizontal gestures for date navigation too. */
+#energy-history-dialog .history-chart-scroll,#energy-history-dialog .history-chart,#energy-history-dialog .energy-intraday-line{touch-action:pan-y pinch-zoom}

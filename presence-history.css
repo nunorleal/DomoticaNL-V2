@@ -63,3 +63,6 @@
 
 /* Reserve horizontal gestures for date navigation, retaining vertical scroll and pinch zoom. */
 #presence-history-dialog{touch-action:pan-y pinch-zoom}
+
+/* The nearest chart scroller must reserve horizontal gestures for date navigation too. */
+#presence-history-dialog .history-chart-scroll,#presence-history-dialog .history-chart,#presence-history-dialog .presence-timeline,#presence-history-dialog .presence-compare-lanes{touch-action:pan-y pinch-zoom}

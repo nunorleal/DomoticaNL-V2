@@ -136,7 +136,10 @@
   swipeClickUntil=performance.now()+500;shift(x<0?1:-1);
  });
  const cancelSwipe=()=>{const id=swipe?.id;swipe=null;if(id!==undefined)releaseSwipe(id)};
- dialog.addEventListener('pointercancel',cancelSwipe);dialog.addEventListener('lostpointercapture',cancelSwipe);dialog.addEventListener('close',cancelSwipe);
+ dialog.addEventListener('pointercancel',cancelSwipe);dialog.addEventListener('lostpointercapture',event=>{
+  // Moving implicit capture from a chart point/bar to the dialog also bubbles here.
+  if(event.target===dialog&&!dialog.hasPointerCapture?.(event.pointerId))cancelSwipe();
+ });dialog.addEventListener('close',cancelSwipe);
  dialog.addEventListener('click',event=>{if(event.detail>0&&performance.now()<swipeClickUntil){event.preventDefault();event.stopImmediatePropagation()}},true);
 
  $('input[type=date]').addEventListener('change',event=>{try{K.range(period,event.target.value);anchor=event.target.value;render()}catch{render()}});

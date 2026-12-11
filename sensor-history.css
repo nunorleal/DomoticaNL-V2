@@ -47,3 +47,6 @@
 
 /* Horizontal gestures navigate dates while retaining vertical scrolling and pinch zoom. */
 #sensor-history-dialog{touch-action:pan-y pinch-zoom}
+
+/* The nearest chart scroller must reserve horizontal gestures for date navigation too. */
+#sensor-history-dialog .sensor-history-charts,#sensor-history-dialog .sensor-history-chart,#sensor-history-dialog .sensor-history-chart svg{touch-action:pan-y pinch-zoom}
