@@ -8,3 +8,9 @@
 .screen-awake-setting[aria-checked="true"] .row-check{border-color:#426e8c;background:#426e8c}
 .screen-awake-setting .row-check svg{width:19px;height:19px;stroke-width:3}
 .screen-awake-setting[aria-checked="false"] .row-check svg{visibility:hidden}
+
+.screen-awake-setting{position:relative}
+.screen-awake-setting .row-check{pointer-events:none}
+.screen-awake-setting .row-check svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+#settings-dialog .screen-awake-setting>input{position:absolute;right:0;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:24px;margin:0;opacity:0}
+.screen-awake-setting:focus-visible .row-check,.screen-awake-setting>input:focus-visible+.row-check{outline:2px solid #426e8c;outline-offset:3px}

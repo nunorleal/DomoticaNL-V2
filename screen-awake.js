@@ -7,9 +7,10 @@
  const row=document.createElement(t2?'button':'label');row.className=(t2?'settings-row':'check-row')+' screen-awake-setting';
  const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>';
  row.innerHTML=icon+'<span class="screen-awake-copy"><span>Manter ecrã sempre ativo</span><small class="screen-awake-status" role="status" aria-live="polite"></small></span>';
+ const check=document.createElement('span');check.className='row-check';check.setAttribute('aria-hidden','true');check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';
  let input;
- if(t2){row.type='button';row.setAttribute('role','switch');row.append(document.querySelector('#plant-display-settings .row-check').cloneNode(true))}
- else{input=document.createElement('input');input.type='checkbox';input.setAttribute('role','switch');row.append(input)}
+ if(t2){row.type='button';row.setAttribute('role','switch');row.append(check)}
+ else{input=document.createElement('input');input.type='checkbox';input.setAttribute('role','switch');row.append(input,check)}
  list.before(row);
  const feedback=row.querySelector('small');
  const labels={off:'Desativado · neste dispositivo',requesting:'A ativar…',active:'Ativo · Wake Lock',suspended:'Suspenso · aplicação em segundo plano',released:'Libertado pelo sistema · toque para retomar',blocked:'Não autorizado pelo navegador ou sistema · toque para tentar novamente',gesture:'Alternativa silenciosa · toque no ecrã para iniciar',playing:'Alternativa silenciosa em reprodução · bloqueio não confirmável pela API'};
