@@ -45,7 +45,7 @@
   const roleLabel = indicator.querySelector('small');
 
   const dialog = document.createElement('dialog');
-  dialog.className = 'energy-tariff-dialog popup';
+  dialog.className = 'energy-tariff-dialog popup history-sync-dialog';
   dialog.setAttribute('aria-labelledby', 'history-sync-title');
   dialog.innerHTML = `
     <button type="button" class="energy-tariff-close" aria-label="Fechar">×</button>
@@ -64,12 +64,20 @@
         </div>
         <button type="button" data-dismiss-writer-warning class="secondary-action">Dispensar aviso</button>
       </div>
-      <label class="energy-check"><input type="checkbox"> Usar este dispositivo para recolher e enviar o histórico</label>
-      <p class="energy-hint">Ativa esta opção apenas no dispositivo que guarda o histórico desta casa. Ao ativar, envias os registos de consumo para o Supabase.</p>
-      <button type="button" data-force-writer class="secondary-action">Assumir como emissor neste dispositivo</button>
-      <p class="energy-hint">Transfere a função para este dispositivo. O anterior passa a recetor quando voltar a comunicar. Os históricos e configurações são preservados.</p>
-      <button type="button" data-refresh class="secondary-action">Sincronizar agora</button>
-      <button type="button" data-sign-out class="secondary-action">Terminar sessão</button>
+      <section class="history-sync-local">
+        <h3>Este dispositivo</h3>
+        <label class="energy-check"><input type="checkbox"> Recolher e enviar o histórico</label>
+        <p class="energy-hint">Ativa apenas no dispositivo escolhido como emissor desta casa.</p>
+        <div class="history-sync-actions">
+          <button type="button" data-refresh class="secondary-action">Sincronizar agora</button>
+          <button type="button" data-sign-out class="secondary-action">Terminar sessão</button>
+        </div>
+        <details class="history-sync-transfer">
+          <summary>Transferir o emissor para este dispositivo</summary>
+          <p class="energy-hint">O anterior passa a recetor quando voltar a comunicar. Os históricos e configurações são preservados.</p>
+          <button type="button" data-force-writer class="secondary-action">Assumir como emissor neste dispositivo</button>
+        </details>
+      </section>
     </div>
     <p data-writer-status aria-live="polite" hidden></p>
     <p role="status"></p>
