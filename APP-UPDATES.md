@@ -1,0 +1,9 @@
+# Atualizações manuais da app
+
+Definições → Procurar atualizações. Mostra a versão deste dispositivo e a publicada. Quando existe uma versão mais recente, «Atualizar para…» confirma a página publicada e recarrega a mesma instalação. Com versões iguais, «Recarregar app» permite renovar a página no iPhone. Nunca instala automaticamente uma versão anterior.
+
+A consulta usa `version.json` no diretório da própria app, `cache:no-store` e um parâmetro de renovação. Antes de recarregar, descarrega o HTML sem cache e confirma o metadado `application-version`; se a publicação estiver incompleta ou tiver mudado entre consultas, pede nova verificação. A navegação usa `location.replace` no mesmo endereço/origem/caminho com `_casa_update` e `_casa_version`, mantendo a app no âmbito instalado. Não abre outro navegador nem limpa caches de outras apps.
+
+Não modifica localStorage, sessionStorage, IndexedDB, chaves, identificadores, preferências ou função do emissor. O reload usa os mecanismos de persistência/reabertura já existentes. Recusa recarregar com alterações Shelly por guardar ou operações Shelly em curso, verificando antes e depois do download. O bloqueio local da planta continua a ser respeitado. Sem rede, timeout, resposta inválida ou HTTP com erro mantém a app aberta; ficheiros `file:` recebem indicação para usar a versão publicada por HTTPS. Não faz verificações nem reloads automáticos em segundo plano.
+
+Validação: seis testes do núcleo por app (comparação numérica, versões iguais/anteriores, renovação de URLs/cache, escopo de navegação, publicação incompleta, alterações/operações em curso e falhas/timeout/file). Fixture Safari com rede/navegação simuladas confirmou a abertura do menu, apresentação das duas versões e atualização no mesmo endereço. Nenhuma instalação real foi recarregada durante esse teste. Não foi feita validação física no iPhone instalado.
