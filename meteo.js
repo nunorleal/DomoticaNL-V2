@@ -66,7 +66,7 @@
  });
  const screensaverKey='casa-nl-screensaver-v1';let screensaver={seconds:30};
  try{screensaver=CasaMeteoCore.screensaver(JSON.parse(localStorage.getItem(screensaverKey)))}catch{}
- const idle=CasaMeteoCore.idle({delay:screensaver.seconds*1000,onIdle:open,blocked:()=>document.body.classList.contains('room-power-mode')||document.getElementById('settings-dialog').open||document.hidden||!!window.CasaShelly?.isBusy()});
+ const idle=CasaMeteoCore.idle({delay:screensaver.seconds*1000,onIdle:()=>{window.CasaDeviceLock?.arm();open()},blocked:()=>document.body.classList.contains('room-power-mode')||document.getElementById('settings-dialog').open||document.hidden||!!window.CasaShelly?.isBusy()});
  window.addEventListener('roompowerviewchange',()=>idle.activity());
  const screenSelect=document.getElementById('screensaver-delay'),screenStatus=document.getElementById('screensaver-status');
  function screenMessage(){screenStatus.textContent=screensaver.seconds===0?'Desativado. Pode continuar a abrir a MeteoNL pelo símbolo da meteorologia.':`A MeteoNL abre após ${screenSelect.selectedOptions[0].textContent.toLowerCase()} sem interação. Guardado automaticamente.`}
@@ -99,7 +99,9 @@
   loadFrame();
   window.CasaShelly?.ensureFresh('master');window.CasaShelly?.ensureFresh('balcony');refreshIndoorSensor();frame.focus();
  }
+ function allowed(action){return !window.CasaDeviceLock||window.CasaDeviceLock.guard(action)}
  function home(restore=true){
+  if(!allowed(()=>home(restore)))return false;
   const fromFloor=enteredFromFloor;enteredFromFloor=false;
   setMeteoVisible(false);
   if(restore){savedDialogs.filter(d=>d.isConnected).slice(-1).forEach(d=>d.showModal());lastFocus?.focus?.()}
@@ -127,6 +129,7 @@
   ev:()=>[-1,window.CasaEV?.open],
  };
  function openActivityDevice(id){
+  if(!allowed(()=>openActivityDevice(id)))return false;
   if(host.hidden||!Object.hasOwn(activityTargets,id))return false;
   const [floor,openDevice]=activityTargets[id]();
   if(typeof openDevice!=='function')return false;
@@ -138,6 +141,7 @@
  const settingsDialog=document.getElementById('settings-dialog');
  let returnToMeteo=false;
  function openMeteoSettings(){
+  if(!allowed(()=>openMeteoSettings()))return false;
   if(host.hidden||!window.CasaSettingsMenu)return;
   returnToMeteo=true;
   setMeteoVisible(false);
@@ -151,8 +155,9 @@
   frame.focus();
  });
  window.addEventListener('meteosettingsopen',loadFrame);
- function settings(){if(!host.hidden)home(false);document.getElementById('open-shelly').click()}
+ function settings(){if(!allowed(settings))return false;if(!host.hidden)home(false);document.getElementById('open-shelly').click()}
  function openPresenceSettings(){
+  if(!allowed(()=>openPresenceSettings()))return false;
   if(host.hidden||!window.CasaPresence?.openSettings)return false;
   returnToMeteo=true;
   setMeteoVisible(false);
@@ -160,6 +165,7 @@
   return true;
  }
  function openIndoorSensor(){
+  if(!allowed(()=>openIndoorSensor()))return false;
   const id=selectedIndoorSensor();
   if(host.hidden||!indoorSensors().some(sensor=>sensor.id===id&&sensor.configured))return false;
   const floor=id==='cellar'?-1:0;
@@ -204,6 +210,10 @@
   city:()=>window.CasaEnvironment?.getState().city,
   saveSharedPreferences(prefs){window.dispatchEvent(new CustomEvent('housepreferencechange',{detail:{setting:'meteo-settings',value:prefs}}))},
   setCity:city=>window.CasaEnvironment?.selectCity(city)};
+ for(const name of ['openPresenceHistory','openSensorHistory']){
+  const action=window.CasaMeteoBridge[name];
+  window.CasaMeteoBridge[name]=(...args)=>{if(!allowed(()=>action(...args)))return false;return action(...args)};
+ }
  // The background app is inert while MeteoNL is visible. Restore the popup
  // (and unsubmitted form values) on return; weather actions never wake Casa.
  const app=document.createElement('div');app.id='casa-app';
