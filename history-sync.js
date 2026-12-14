@@ -95,6 +95,26 @@
   }
 
 
+  const devices = window.CasaDeviceRegistry?.mount({house,host:userControls,
+    getSession:()=>session,getClient:()=>client,
+    getWriter(){let current=writerSettings();if(!current?.key){current={key:crypto.randomUUID(),enabled:false,conflict:false};localStorage.setItem(writerStorage(),JSON.stringify(current))}return current},
+    readiness(){const cloud=window.CasaShelly?.emitterReadiness?.()||{ready:false,reason:'Configuração Shelly indisponível'};if(!cloud.ready)return cloud;const people=presence?.emitterReadiness?.()||{ready:true};return people.ready?{ready:!busy,reason:busy?'Sincronização em curso':''}:people},
+    async accept(key){
+      if(!session||busy)throw Error('A confirmação aguarda o fim da sincronização.');
+      const owner=session.user.id;busy=true;
+      try{
+        if(!await window.CasaHistoryWriterCore.verify(client,house,key))throw Error('O emissor mudou entretanto. A transferência não foi aplicada neste dispositivo.');
+        const remote=syncResult(await client.from('casa_energy_history').select('reading_at,snapshot').eq('house',house).single());
+        if(session?.user.id!==owner)return;
+        if(remote?.snapshot)daily.adoptWriterHistory(remote.snapshot);
+        localStorage.setItem(writerStorage(),JSON.stringify({key,enabled:true,conflict:false}));
+        pendingRelease=null;writerCheck=null;noWriterConfirmed=false;downloaded=0;sent=0;
+        clearSyncConfirmation();setSharedActivity(null);setSharedRates(null);daily.setSharedHistory(null);presence?.emitterChanged();
+        paint('Este dispositivo assumiu a função de emissor por pedido remoto.');
+      }finally{busy=false;if(session?.user.id===owner)void sync()}
+    }
+  });
+
   async function ensureWriter(){
     const writer=writerSettings(),owner=session?.user.id;
     if(!owner||!writer?.enabled||!client)return false;
@@ -187,6 +207,7 @@
         paint();
         plantSettings?.connect(client, session?.user.id ?? null);
         presence?.connect(client, session?.user.id ?? null, () => writerSettings()?.enabled === true);
+        devices?.connect();
         window.CasaSensorHistory?.connect(client, session?.user.id ?? null, () => writerSettings()?.enabled === true);
         if (session) sync();
       }, 0);
@@ -384,6 +405,7 @@
     if(window.CasaSettingsShell)window.CasaSettingsShell.open(dialog);else dialog.showModal();
     if (connect()) sync();
   }
+  dialog.addEventListener('toggle',()=>{if(dialog.open)void devices?.refresh()});
   access.addEventListener('click', openSyncDialog);
   indicator.addEventListener('click', () => sync(true));
   dialog.querySelector('.energy-tariff-close').addEventListener('click', () => dialog.close());
@@ -472,6 +494,7 @@
 
   dialog.querySelector('[data-dismiss-writer-warning]').addEventListener('click', dismissWriterWarning);
   dialog.querySelector('[data-refresh]').addEventListener('click', () => {
+    void devices?.refresh();
     void presence?.sync();
     void window.CasaSensorHistory?.sync(true);
     sync(true);

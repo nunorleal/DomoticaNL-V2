@@ -507,7 +507,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
     setInterval(() => { if (!document.hidden || isEmitter()) void sync(); }, 15_000);
     connect(null, null, () => false);
-    return {connect, emitterChanged, sync};
+    return {connect, emitterChanged, sync, emitterReadiness(){const c=config();return !c||!c.host||!c.site?{ready:true}:{ready:!!c.key,reason:c.key?'':'Falta a chave UniFi neste dispositivo'};}};
   }
 
   window.CasaPresence = {mount};
