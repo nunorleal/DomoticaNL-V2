@@ -167,7 +167,7 @@
       indicator.dataset.role = role;
       indicator.dataset.disconnected = String(disconnected);
       roleLabel.textContent = showNoWriter && !disconnected ? 'Sem\nemissor' : role;
-      const action = writerBox.checked ? 'Enviar histórico para o Supabase' : 'Atualizar histórico do Supabase';
+      const action = 'Abrir sincronização e dispositivos';
       indicator.setAttribute('aria-label', [role, disconnected ? 'Sem ligação' : '', showNoWriter ? noWriter : '', action].filter(Boolean).join(' · '));
       indicator.title = [action, showNoWriter ? noWriter : '', status].filter(Boolean).join(' · ');
     }
@@ -407,7 +407,7 @@
   }
   dialog.addEventListener('toggle',()=>{if(dialog.open)void devices?.refresh()});
   access.addEventListener('click', openSyncDialog);
-  indicator.addEventListener('click', () => sync(true));
+  indicator.addEventListener('click', openSyncDialog);
   dialog.querySelector('.energy-tariff-close').addEventListener('click', () => dialog.close());
   function signInError(error) {
     if (!navigator.onLine) return 'Sem ligação à Internet. Tenta novamente quando estiveres online.';
