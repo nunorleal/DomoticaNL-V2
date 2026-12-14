@@ -6,11 +6,13 @@
 .screen-awake-video{position:fixed;left:-10px;top:-10px;width:1px;height:1px;opacity:.01;pointer-events:none}
 .screen-awake-setting .row-check{display:grid;place-items:center;flex:none;width:24px;min-width:24px;height:24px;border:1.5px solid #808080;border-radius:8px;color:white;background:white;box-shadow:none}
 .screen-awake-setting[aria-checked="true"] .row-check{border-color:#426e8c;background:#426e8c}
-.screen-awake-setting .row-check svg{width:19px;height:19px;stroke-width:3}
-.screen-awake-setting[aria-checked="false"] .row-check svg{visibility:hidden}
 
 .screen-awake-setting{position:relative}
 .screen-awake-setting .row-check{pointer-events:none}
-.screen-awake-setting .row-check svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 #settings-dialog .screen-awake-setting>input{position:absolute;right:0;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:24px;margin:0;opacity:0}
 .screen-awake-setting:focus-visible .row-check,.screen-awake-setting>input:focus-visible+.row-check{outline:2px solid #426e8c;outline-offset:3px}
+
+/* Draw the white tick independently of SVG and font rendering. */
+#settings-dialog .screen-awake-setting .row-check{box-sizing:border-box;align-items:center;justify-items:center;overflow:visible}
+#settings-dialog .screen-awake-setting .row-check::after{content:"";display:block;box-sizing:border-box;width:8px;height:14px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg);visibility:hidden}
+#settings-dialog .screen-awake-setting[aria-checked="true"] .row-check::after{visibility:visible}
