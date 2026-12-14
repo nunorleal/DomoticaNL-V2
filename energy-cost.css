@@ -97,3 +97,13 @@ body button.history-sync-indicator[data-emitter-inactive="true"]{
 }
 body button.history-sync-indicator[data-emitter-inactive="true"] i{background:#ff7770;opacity:1}
 body button.history-sync-indicator[data-emitter-inactive="true"] small{color:inherit}
+
+/* Keep the sync status centred inside the circular indicator. */
+body button.history-sync-indicator small {
+  display:block;
+  max-width:80%;
+  margin:0;
+  white-space:pre-line;
+  text-align:center;
+  line-height:1.15;
+}

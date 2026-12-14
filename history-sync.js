@@ -146,7 +146,7 @@
       const role = writerBox.checked ? 'Emissor' : 'Recetor';
       indicator.dataset.role = role;
       indicator.dataset.disconnected = String(disconnected);
-      roleLabel.textContent = showNoWriter && !disconnected ? 'Sem emissor' : role;
+      roleLabel.textContent = showNoWriter && !disconnected ? 'Sem\nemissor' : role;
       const action = writerBox.checked ? 'Enviar histórico para o Supabase' : 'Atualizar histórico do Supabase';
       indicator.setAttribute('aria-label', [role, disconnected ? 'Sem ligação' : '', showNoWriter ? noWriter : '', action].filter(Boolean).join(' · '));
       indicator.title = [action, showNoWriter ? noWriter : '', status].filter(Boolean).join(' · ');
