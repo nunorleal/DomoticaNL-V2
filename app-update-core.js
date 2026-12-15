@@ -1,4 +1,4 @@
-/* Explicit, same-origin updates. Never clears storage or changes device roles. */
+/* Same-origin manual and idle automatic updates. Never clears storage or changes device roles. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.CasaAppUpdateCore=factory()})(typeof window==='undefined'?globalThis:window,function(){
  'use strict';
  function version(value){if(typeof value!=='string'||value.length>28||!/^\d{1,4}(?:\.\d{1,6}){1,3}$/.test(value))throw Error('A versão publicada não é válida. Tenta novamente mais tarde.');return value}
@@ -23,13 +23,31 @@
    try{supported();let data;try{data=JSON.parse(await get(fresh('version.json')))}catch(error){if(error instanceof SyntaxError)throw Error('A resposta do servidor não contém uma versão válida.');throw error}latest=version(data?.version);return {current,latest,comparison:compare(latest,current)}}
    finally{busy=false}
   }
-  async function apply(){
+  async function apply(guard=()=>''){
    if(busy)throw Error('Aguarda o fim da verificação.');if(!latest)throw Error('Procura atualizações primeiro.');if(compare(latest,current)<0)throw Error('A versão publicada é anterior à deste dispositivo. A app não foi recarregada.');
-   const reason=allowed();if(reason)throw Error(reason);busy=true;
-   try{supported();const url=fresh();url.searchParams.set('_casa_version',latest);const html=await get(url);if(htmlVersion(html)!==latest){latest=null;throw Error('A publicação ainda está a concluir ou mudou entretanto. Procura atualizações novamente.')}const blocked=allowed();if(blocked)throw Error(blocked);navigate(url.href);return true}
+   const reason=allowed()||guard();if(reason)throw Error(reason);busy=true;
+   try{supported();const url=fresh();url.searchParams.set('_casa_version',latest);const html=await get(url);if(htmlVersion(html)!==latest){latest=null;throw Error('A publicação ainda está a concluir ou mudou entretanto. Procura atualizações novamente.')}const blocked=allowed()||guard();if(blocked)throw Error(blocked);navigate(url.href);return true}
    finally{busy=false}
   }
   return {check,apply};
  }
- return {version,compare,htmlVersion,create};
+ function automatic({minutes,visible,ready,check,apply,now=Date.now,change=()=>{}}){
+  let busy=false,pending=false,next=now()+minutes()*60000;
+  const snapshot=()=>({busy,pending,minutes:minutes(),next});
+  const emit=()=>change(snapshot());
+  function reset(){pending=false;next=now()+minutes()*60000;emit()}
+  function note(result){if(result){pending=result.comparison>0;emit()}}
+  async function tick(){
+   if(busy||!minutes()||!visible())return;
+   if(!pending&&now()<next)return;
+   busy=true;emit();
+   try{
+    if(!pending){const result=await check();next=now()+minutes()*60000;note(result)}
+    if(pending&&minutes()&&visible()&&ready()){await apply();pending=false}
+   }catch{pending=false;next=now()+60000}
+   finally{busy=false;emit()}
+  }
+  return {tick,reset,note,snapshot};
+ }
+ return {version,compare,htmlVersion,create,automatic};
 });

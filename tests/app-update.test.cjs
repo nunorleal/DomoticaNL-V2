@@ -7,3 +7,21 @@ test('Same-version reload is allowed; older publication is not installed',async(
 test('Incomplete deployment never reloads an old HTML page under a new version',async()=>{const f=fixture({page:'2.287'});await f.control.check();await assert.rejects(f.control.apply(),/publicação ainda/i);assert.equal(f.navigations.length,0);await assert.rejects(f.control.apply(),/primeiro/)});
 test('Checks both before and after downloading for unsaved changes or live device operations',async()=>{let reason='Guarda as alterações';const f=fixture({allowed:()=>reason});await f.control.check();await assert.rejects(f.control.apply(),/Guarda/);assert.equal(f.calls.length,1);reason='';let checks=0;const g=fixture({allowed:()=>++checks>1?'Operação em curso':''});await g.control.check();await assert.rejects(g.control.apply(),/Operação/);assert.equal(g.navigations.length,0)});
 test('Failed checks clear stale update availability; offline, timeouts and local files never navigate',async()=>{const local=fixture({baseUrl:'file:///tmp/index.html'});await assert.rejects(local.control.check(),/HTTPS/);assert.equal(local.calls.length,0);const invalid=fixture({fetch:async()=>({ok:true,text:async()=>'{broken'})});await assert.rejects(invalid.control.check(),/versão válida/);await assert.rejects(invalid.control.apply(),/primeiro/);const slow=fixture({fetch:(url,{signal})=>new Promise((resolve,reject)=>signal.addEventListener('abort',()=>{const e=Error();e.name='AbortError';reject(e)}))});await assert.rejects(slow.control.check(),/demorou/);assert.equal(slow.navigations.length,0)});
+
+test('Automatic checks honour the interval, wait for an idle Meteo and never reload equal versions',async()=>{
+ let clock=0,minutes=30,visible=true,ready=false,checks=0,applies=0,comparison=1;
+ const auto=C.automatic({minutes:()=>minutes,visible:()=>visible,ready:()=>ready,now:()=>clock,check:async()=>{checks++;return {comparison}},apply:async()=>applies++});
+ await auto.tick();assert.equal(checks,0);clock=30*60000;await auto.tick();assert.equal(checks,1);assert.equal(auto.snapshot().pending,true);assert.equal(applies,0);
+ clock+=5000;ready=true;await auto.tick();assert.equal(applies,1);assert.equal(auto.snapshot().pending,false);
+ comparison=0;clock=60*60000;await auto.tick();assert.equal(checks,2);assert.equal(applies,1);
+ visible=false;clock=90*60000;await auto.tick();assert.equal(checks,2);visible=true;await auto.tick();assert.equal(checks,3);
+ minutes=0;auto.reset();clock+=10000000;await auto.tick();assert.equal(checks,3);
+});
+test('Automatic errors retry after one minute and concurrent ticks or disabling cannot install',async()=>{
+ let clock=0,minutes=15,checks=0,applies=0,release;
+ const auto=C.automatic({minutes:()=>minutes,visible:()=>true,ready:()=>true,now:()=>clock,check:async()=>{checks++;if(checks===1)throw Error('offline');return new Promise(r=>release=r)},apply:async()=>applies++});
+ clock=900000;await auto.tick();assert.equal(checks,1);clock+=59999;await auto.tick();assert.equal(checks,1);clock++;const task=auto.tick();await auto.tick();assert.equal(checks,2);minutes=0;release({comparison:1});await task;assert.equal(applies,0);
+});
+test('Automatic guard is rechecked after HTML download so an interaction cannot trigger a late reload',async()=>{
+ const f=fixture();await f.control.check();let calls=0;await assert.rejects(f.control.apply(()=>++calls>1?'Interação recente':''),/Interação/);assert.equal(f.navigations.length,0);
+});
