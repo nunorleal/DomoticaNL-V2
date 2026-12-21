@@ -9,7 +9,7 @@ import { useBedsideMode } from "./useBedsideMode";
 import { useShellyLamp } from "./useShellyLamp";
 import { assetUrl } from "./assets";
 import { useEffect, useRef, useState } from "react";
-import { redActive, morningBlindVisible } from "../meteo-core.js";
+import { redActive, morningBlindWindow, morningBlindVisible } from "../meteo-core.js";
 import { useFocusView } from "./useFocusView";
 import {
   Settings as Gear,
@@ -129,6 +129,8 @@ export default function App() {
   const [blindSent,setBlindSent] = useState(false);
   const [blindMessage,setBlindMessage] = useState("");
   const blindClickLock = useRef(false);
+  const blindSentAt = useRef(0);
+  const morningOpened = useRef({day:"",opened:false});
   const dismissFocus = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     save("casa-nl-meteo-v1", prefs);
@@ -260,14 +262,20 @@ export default function App() {
         ),
       )
     : 0;
-  const showMorningBlind = !!bridge?.openMorningBlind && !open && morningBlindVisible({red,now,sunrise,sunset,morningBlindStart:prefs.morningBlindStart,timezone:tz},blind);
+  const morningContext={red,now,sunrise,sunset,morningBlindStart:prefs.morningBlindStart,timezone:tz};
+  const morningDay=localDate(now,tz);
+  if(morningOpened.current.day!==morningDay)morningOpened.current={day:morningDay,opened:false};
+  if(morningBlindWindow(morningContext)&&blind.ready&&blind.open)morningOpened.current.opened=true;
+  const showMorningBlind = !!bridge?.openMorningBlind && !open && morningBlindVisible(morningContext,{...blind,openedToday:morningOpened.current.opened});
+  useEffect(()=>{if(blindSent&&now-blindSentAt.current>=30000&&!blind.pending&&!blind.moving){setBlindSent(false);setBlindMessage("Abertura completa ainda não confirmada. Pode tentar novamente.")}},[blindSent,now,blind.pending,blind.moving]);
   useEffect(() => { if (!showMorningBlind) { setBlindSent(false); setBlindMessage(""); } }, [showMorningBlind]);
   async function openMorningBlind() {
-    if (blindClickLock.current || blindSent || !showMorningBlind) return;
+    if (blindClickLock.current || blindSent || blind.pending || blind.moving || !showMorningBlind) return;
     blindClickLock.current = true; setBlindSending(true); setBlindMessage("");
     try {
       const accepted = await bridge.openMorningBlind({sunrise,sunset,timezone:tz});
       setBlindSent(accepted === true);
+      if(accepted===true)blindSentAt.current=Date.now();
       if(accepted===true)requestMorning();
       setBlindMessage(accepted ? "Pedido aceite. A aguardar a posição do estore." : "Não foi possível confirmar a abertura. Verifique a ligação e tente novamente.");
     } catch { setBlindMessage("Não foi possível confirmar a abertura. Tente novamente."); }
@@ -667,9 +675,9 @@ export default function App() {
       </main>
       {showMorningBlind && <div className="morning-blind-control">
         <button type="button" className="morning-blind-button" onClick={openMorningBlind}
-          disabled={blindSending || blindSent || bridge?.blindBusy?.()} aria-label="Abrir estore do quarto principal" aria-busy={blindSending}>
+          disabled={blindSending || blindSent || blind.pending || blind.moving} aria-label="Abrir estore do quarto principal" aria-busy={blindSending}>
           <ArrowUp size={30} aria-hidden="true" />
-          <span><strong>{blindSending ? "A enviar…" : blindSent ? "Abertura pedida" : "Abrir estore"}</strong><small>Quarto principal</small></span>
+          <span><strong>{blindSending ? "A preparar…" : blind.moving ? "A abrir…" : blindSent || blind.pending ? "Abertura pedida" : "Abrir estore"}</strong><small>Quarto principal</small></span>
         </button>
         {blindMessage && <p role="status">{blindMessage}</p>}
       </div>}

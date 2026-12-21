@@ -1,38 +1,31 @@
-const {test}=require('node:test'),assert=require('node:assert/strict');
-test('morning blind button requires red, daylight and a confirmed fully closed blind',()=>{
- const {morningBlindVisible:v}=require('../meteo-core.js'),c={red:true,now:100,sunrise:100,sunset:200},b={ready:true,position:0};
- assert.equal(v(c,b),true);assert.equal(v({...c,now:199},b),true);
- for(const patch of [{red:false},{now:99},{now:200},{now:201},{sunrise:NaN},{sunset:NaN},{sunrise:201},{sunset:100},{sunset:86400101}])assert.equal(v({...c,...patch},b),false);
- for(const blind of [null,{ready:false,position:0},{ready:true,position:null},{ready:true,position:1},{ready:true,position:100}])assert.equal(v(c,blind),false);
+const {test}=require('node:test'),assert=require('node:assert/strict'),M=require('../meteo-core.js');
+const now=Date.UTC(2026,11,2,7,30),context={visible:true,red:true,now,sunrise:Date.UTC(2026,11,2,7,39),sunset:Date.UTC(2026,11,2,17,10),morningBlindStart:'06:00',timezone:'Europe/Lisbon'};
+test('morning button remains until confirmed fully open, in every palette and while state is unknown',()=>{
+ for(const red of [true,false])for(const position of [0,1,50,99])assert.equal(M.morningBlindVisible({...context,red},{configured:true,ready:true,position}),true);
+ assert.equal(M.morningBlindVisible(context,{configured:true,ready:false,position:null}),true);
+ assert.equal(M.morningBlindVisible(context,{configured:true,ready:true,position:100}),false);
+ assert.equal(M.morningBlindVisible(context,{configured:true,ready:false,openedToday:true}),false);
+ assert.equal(M.morningBlindVisible(context,{configured:false,ready:false}),false);assert.equal(M.morningBlindVisible(context,null),false);
+ for(const patch of [{visible:false},{now:context.sunset},{now:NaN},{morningBlindStart:'07:31'},{morningBlindStart:'24:00'},{timezone:'invalid-zone'}])assert.equal(M.morningBlindVisible({...context,...patch},{configured:true}),false);
+ assert.equal(M.morningBlindVisible({...context,sunrise:NaN,sunset:NaN},{configured:true}),true);
 });
-test('morning action revalidates state at click, commands only master open, never retries',async()=>{
- const {morningBlindAction:a}=require('../meteo-core.js');let calls=[],b={ready:true,position:0},c={red:true,now:150,sunrise:100,sunset:200};
- const api={isBusy:()=>false,hasUnsavedChanges:()=>false,command:async(...args)=>{calls.push(args);return true}};
- assert.equal(await a(api,()=>b,()=>c),true);assert.deepEqual(calls,[['master','open']]);
- calls=[];b={ready:false,position:0};assert.equal(await a(api,()=>b,()=>c),false);assert.deepEqual(calls,[]);
- b={ready:true,position:0};c.red=false;assert.equal(await a(api,()=>b,()=>c),false);c.red=true;
- api.isBusy=()=>true;assert.equal(await a(api,()=>b,()=>c),false);api.isBusy=()=>false;api.hasUnsavedChanges=()=>true;assert.equal(await a(api,()=>b,()=>c),false);assert.deepEqual(calls,[]);
- api.hasUnsavedChanges=()=>false;api.command=async()=>{calls.push('rejected');return undefined};assert.equal(await a(api,()=>b,()=>c),false);assert.deepEqual(calls,['rejected']);
- api.command=async()=>{calls.push('error');throw Error('network')};await assert.rejects(a(api,()=>b,()=>c));assert.deepEqual(calls,['rejected','error']);
+test('chosen local morning time works before sunrise and through daylight-saving time',()=>{
+ const blind={configured:true,ready:true,position:0};assert.equal(M.morningBlindVisible({...context,morningBlindStart:'07:30'},blind),true);
+ const summer={...context,now:Date.UTC(2026,6,2,6,30),sunrise:Date.UTC(2026,6,2,5,10),sunset:Date.UTC(2026,6,2,20,10),morningBlindStart:'07:30'};assert.equal(M.morningBlindVisible(summer,blind),true);assert.equal(M.morningBlindVisible({...summer,morningBlindStart:'07:31'},blind),false);
+ assert.deepEqual(M.preferences({morningBlindStart:'07:30'}),{morningBlindStart:'07:30'});for(const value of ['24:00','7:30',null,7])assert.throws(()=>M.preferences({morningBlindStart:value}));
 });
-
-
-test('chosen local morning time allows the button before sunrise and keeps all state guards',async()=>{
- const M=require('../meteo-core.js'),now=Date.UTC(2026,11,2,7,30),b={ready:true,position:0};
- const c={red:true,now,sunrise:Date.UTC(2026,11,2,7,39),sunset:Date.UTC(2026,11,2,17,10),morningBlindStart:'06:00',timezone:'Europe/Lisbon'};
- assert.equal(M.morningBlindVisible(c,b),true);
- assert.equal(M.morningBlindVisible({...c,morningBlindStart:'07:30'},b),true);
- for(const patch of [{morningBlindStart:'07:31'},{morningBlindStart:'24:00'},{morningBlindStart:'6:00'},{timezone:'invalid-zone'},{red:false},{now:c.sunset}])assert.equal(M.morningBlindVisible({...c,...patch},b),false);
- for(const blind of [{ready:false,position:0},{ready:true,position:1},null])assert.equal(M.morningBlindVisible(c,blind),false);
- const summer={...c,now:Date.UTC(2026,6,2,6,30),sunrise:Date.UTC(2026,6,2,5,10),sunset:Date.UTC(2026,6,2,20,10),morningBlindStart:'07:30'};
- assert.equal(M.morningBlindVisible(summer,b),true);assert.equal(M.morningBlindVisible({...summer,morningBlindStart:'07:31'},b),false);
- let calls=[];const api={isBusy:()=>false,hasUnsavedChanges:()=>false,command:async(...a)=>{calls.push(a);return true}};
- assert.equal(await M.morningBlindAction(api,()=>b,()=>c),true);assert.deepEqual(calls,[['master','open']]);
- calls=[];assert.equal(await M.morningBlindAction(api,()=>b,()=>({...c,morningBlindStart:'08:00'})),false);assert.equal(calls.length,0);
- assert.deepEqual(M.preferences({morningBlindStart:'07:30'}),{morningBlindStart:'07:30'});
- for(const value of ['24:00','7:30',null,7])assert.throws(()=>M.preferences({morningBlindStart:value}));
+test('one tap waits for preparation during unrelated reads and sends only one bedroom-open command',async()=>{
+ let release,calls=[],blind={configured:true,ready:false,position:null},prepared=0;
+ const api={isBusy:()=>true,hasUnsavedChanges:()=>false,prepareMorningBlind:async()=>{prepared++;await new Promise(r=>release=r);blind={configured:true,ready:true,position:40};return true},command:async(...a)=>{calls.push(a);return true}};
+ const first=M.morningBlindAction(api,()=>blind,()=>context),second=M.morningBlindAction(api,()=>blind,()=>context);await new Promise(r=>setImmediate(r));assert.equal(prepared,1);assert.equal(calls.length,0);release();assert.equal(await first,true);assert.equal(await second,true);assert.deepEqual(calls,[['master','open']]);
 });
-
+test('preparation revalidates visibility, edits and fresh state, never acts offline or already opening/open',async()=>{
+ for(const patch of [{ready:false},{position:100},{moving:true},{pending:true}]){let commands=0,blind={configured:true,ready:false};const api={hasUnsavedChanges:()=>false,prepareMorningBlind:async()=>{blind={configured:true,ready:true,position:0,...patch};return true},command:async()=>commands++};assert.equal(await M.morningBlindAction(api,()=>blind,()=>context),false);assert.equal(commands,0)}
+ let visible=true,dirty=false,commands=0;const api={hasUnsavedChanges:()=>dirty,prepareMorningBlind:async()=>{visible=false;return true},command:async()=>commands++};assert.equal(await M.morningBlindAction(api,()=>({configured:true,ready:true,position:0}),()=>({...context,visible})),false);assert.equal(commands,0);dirty=true;assert.equal(await M.morningBlindAction(api,()=>({configured:true}),()=>context),false);
+});
+test('failed commands are never resent automatically and a deliberate new tap remains possible',async()=>{
+ let calls=0;const api={isBusy:()=>false,hasUnsavedChanges:()=>false,command:async()=>{calls++;throw Error('network')}};const snapshot=()=>({configured:true,ready:true,position:0});await assert.rejects(M.morningBlindAction(api,snapshot,()=>context));assert.equal(calls,1);api.command=async()=>{calls++;return true};assert.equal(await M.morningBlindAction(api,snapshot,()=>context),true);assert.equal(calls,2);
+});
 
 test('full morning opening before sunrise releases both red and dimming until sunset',()=>{
  const {bedsideMode}=require('../meteo-core.js'),now=Date.UTC(2026,11,3,7,30),sunrise=Date.UTC(2026,11,3,7,40),sunset=Date.UTC(2026,11,3,17,10);

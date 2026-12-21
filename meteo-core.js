@@ -24,21 +24,30 @@
   const configured=!!binding,ready=!!(configured&&health==='ready'&&reading?.online&&!reading.error&&!reading.missing&&!reading.errors?.length&&reading.hasCover&&reading.calibrated===true&&Number.isFinite(reading.position)&&reading.position>=0&&reading.position<=100&&Number.isFinite(reading.fetchedAt)&&now>=reading.fetchedAt&&now-reading.fetchedAt<=45000);
   return {configured,ready,open:ready&&reading.position===100,position:ready?reading.position:null};
  }
- function morningBlindVisible({red=false,now,sunrise,sunset,morningBlindStart,timezone='Europe/Lisbon'},blind){
-  if(!(red===true&&Number.isFinite(now)&&Number.isFinite(sunrise)&&Number.isFinite(sunset)&&sunrise<sunset&&sunset-sunrise<86400000&&now<sunset&&blind?.ready===true&&blind.position===0))return false;
-  // Older callers retain the sunrise rule; current apps supply the chosen local time.
-  if(morningBlindStart===undefined)return now>=sunrise;
+ function morningBlindWindow({visible=true,now,sunrise,sunset,morningBlindStart,timezone='Europe/Lisbon'}){
+  if(visible===false||!Number.isFinite(now))return false;
+  if(morningBlindStart===undefined)return Number.isFinite(sunrise)&&Number.isFinite(sunset)&&sunrise<sunset&&sunset-sunrise<86400000&&now>=sunrise&&now<sunset;
   if(typeof morningBlindStart!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(morningBlindStart))return false;
   try{
    const parts=new Intl.DateTimeFormat('en-GB',{timeZone:timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
-   const minutes=Number(parts.find(p=>p.type==='hour').value)*60+Number(parts.find(p=>p.type==='minute').value);
-   const [hour,minute]=morningBlindStart.split(':').map(Number);
-   return minutes>=hour*60+minute;
+   const minutes=Number(parts.find(p=>p.type==='hour').value)*60+Number(parts.find(p=>p.type==='minute').value),[hour,minute]=morningBlindStart.split(':').map(Number);
+   return minutes>=hour*60+minute&&(Number.isFinite(sunset)?now<sunset:minutes<18*60);
   }catch{return false}
  }
- async function morningBlindAction(api,snapshot,context){
-  if(!api||api.isBusy()||api.hasUnsavedChanges()||!morningBlindVisible(context(),snapshot()))return false;
-  return await api.command('master','open')===true;
+ function morningBlindVisible(context,blind){
+  return morningBlindWindow(context)&&!!(blind?.configured||blind?.ready)&&blind.openedToday!==true&&!(blind.ready===true&&blind.position===100);
+ }
+ const morningFlights=new WeakMap();
+ function morningBlindAction(api,snapshot,context){
+  if(!api||api.hasUnsavedChanges()||!morningBlindVisible(context(),snapshot()))return Promise.resolve(false);
+  const key=api.lockKey||api;if(morningFlights.has(key))return morningFlights.get(key);
+  const task=Promise.resolve().then(async()=>{
+   if(api.prepareMorningBlind){if(await api.prepareMorningBlind()===false)return false}
+   else if(api.isBusy())return false;
+   const blind=snapshot();if(api.hasUnsavedChanges()||!morningBlindVisible(context(),blind)||!blind.ready||blind.moving||blind.pending)return false;
+   return await api.command('master','open')===true;
+  });
+  morningFlights.set(key,task);task.finally(()=>{if(morningFlights.get(key)===task)morningFlights.delete(key)}).catch(()=>{});return task;
  }
  function bedsideMode(previous,{enabled=false,night=false,red=false,blindOpen=false,blindPosition=null,morningRequested=false,now,sunrise,sunset}){
   let holdNight=enabled&&!!(previous?.holdNight||night&&!previous?.baseNight),holdRed=enabled&&!!(previous?.holdRed||red&&!previous?.baseRed);
@@ -92,5 +101,5 @@
   await s.commandLight('master',!lamp.state.on,undefined,'meteo');
  }
  function nextBedsidePalette({night=false,red=false}={}){return red?'day':night?'red':'color'}
- return {nextBedsidePalette,indoorClimate,idle,preferences,lampAction,screensaver,realTemperature,bedroomClimate,redActive,bedroomBlind,bedsideMode,morningBlindVisible,morningBlindAction};
+ return {nextBedsidePalette,indoorClimate,idle,preferences,lampAction,screensaver,realTemperature,bedroomClimate,redActive,bedroomBlind,bedsideMode,morningBlindWindow,morningBlindVisible,morningBlindAction};
 });

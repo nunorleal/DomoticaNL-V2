@@ -41,3 +41,9 @@ test('partial shared snapshot delivers known appliances even when another device
  const f=fixture(),result=await f.bridge.read(auth,{ids:[id,'deadbeef0022']},()=>true,f.direct);
  assert.equal(result.devices.length,1);assert.equal(result.devices[0].id,id);assert.equal(result.observations[id],at);assert.equal(result.observations.deadbeef0022,undefined);assert.deepEqual(result.pendingIds,['deadbeef0022']);assert.equal(f.cloud(),0);
 });
+
+test('explicit command preparation permits just one direct read of the selected device, never fleet polling',async()=>{
+ const f=fixture();f.bridge.prepareCommand(auth,{id});await f.bridge.read(auth,{ids:[id]},()=>true,f.direct);assert.equal(f.cloud(),0);
+ await f.bridge.read(auth,{ids:[id],feedback:true},()=>true,f.direct);assert.equal(f.cloud(),1);await f.bridge.read(auth,{ids:[id],feedback:true},()=>true,f.direct);assert.equal(f.cloud(),1);
+ f.bridge.commandAccepted(auth,{id});await f.bridge.read(auth,{ids:[id],feedback:true},()=>true,f.direct);assert.equal(f.cloud(),2);
+});

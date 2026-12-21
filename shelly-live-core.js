@@ -54,7 +54,8 @@
    return {devices:available.filter(r=>r.device!==null).map(r=>r.device),observations:Object.fromEntries(available.map(r=>[r.id,r.at])),pendingIds:ids.filter((id,i)=>!rows[i])};
   }
   function commandAccepted(credentials,payload){const c=context();scope(c);if(!c?.owner)return;const host=server(credentials.server),ids=[...new Set((payload.id?[payload.id]:(payload.devices||[]).map(d=>d.id)).map(id=>id.toLowerCase()))];if(!c.writer())for(const id of ids)tickets.set(host+'|'+id,{until:now()+30000,remaining:5});if(ids.length)void Promise.resolve(notify(c,host,ids)).catch(()=>{})}
-  return {read,commandAccepted};
+  function prepareCommand(credentials,payload){const c=context();scope(c);if(!c?.owner||c.writer()||!idPattern.test(payload.id))return;const host=server(credentials.server);tickets.set(host+'|'+payload.id.toLowerCase(),{until:now()+30000,remaining:1})}
+  return {read,commandAccepted,prepareCommand};
  }
  return {server,device,observations,validate,create};
 });

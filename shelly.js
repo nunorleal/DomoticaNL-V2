@@ -326,7 +326,7 @@
   if(ids!==null){if(ids.length)refresh({quiet:true,ids,priority:true})}else nextRefreshAt=Date.now()+2000;
  }
  function scopeReads(ids,confirmation=false){const scope=popupIds();return confirmation||scope===null?ids:ids.filter(id=>scope.includes(id))}
- async function refresh({quiet=false,ids=null,force=false,priority=false,confirmation=false,feedback:directFeedback=confirmation}={}){
+ async function refresh({quiet=false,ids=null,force=false,priority=false,confirmation=false,feedback:directFeedback=confirmation,ignoreScope=false}={}){
   const version=generation,queuedAt=Date.now(),waited=!!readTask;
   if(!confirmation&&popupIds()!==null)priority=true;
   if(priority){urgentReads++;if(readTask&&!activeReadPriority){readEpoch++;transport.cancelStatus?.()}}
@@ -334,7 +334,7 @@
    while(readTask)await readTask;
    if(version!==generation||commandCount||(!priority&&urgentReads))return;
    if(blockingRead()){if(ids)for(const id of ids.filter(Boolean))deferredReads.add(id);return}
-   const wanted=scopeReads(ids===null?CORE.deviceIds(config):[...new Set(ids.filter(Boolean))],confirmation);
+   const wanted=scopeReads(ids===null?CORE.deviceIds(config):[...new Set(ids.filter(Boolean))],confirmation||ignoreScope);
    const chosen=wanted.filter(id=>!(waited&&(checkedDevices.get(id)||0)>=queuedAt)&&(force||ids===null||Date.now()-(checkedDevices.get(id)||0)>10000));
    if(!chosen.length)return;
    activeReadPriority=priority;activeReadConfirmation=confirmation;const task=refreshDevices({quiet,ids:chosen,directFeedback});readTask=task;
@@ -637,7 +637,15 @@
   return {...C.aggregate(windows,lights,C.devices(rows)),windowRows:windows,lightRows:lights,deviceRows:rows.map(({kind,key,room,deviceId,name,status})=>({kind,key,room,deviceId,name,status}))};
  }
  function connectionSnapshot(){const waitSeconds=Math.max(0,Math.ceil(((transport.stats(config.server).retryAt||0)-Date.now())/1000));return {paused:waitSeconds>0,waitSeconds,recovering:deferredReads.size>0}}
- window.CasaShelly={refreshLive:ids=>refresh({quiet:true,ids:ids??CORE.deviceIds(config),force:true,priority:true,confirmation:true,feedback:false}),emitterReadiness:()=>({ready:!!(key&&config.server)&&!dirty(),reason:!key?'Falta a chave Shelly Cloud neste dispositivo':dirty()?'Há alterações Shelly por guardar':''}),sharedConfiguration,applySharedConfiguration,applySharedDisabled,christmasTreeSnapshot,commandChristmasTree,blindGestureSnapshot(id){const configured=!!binding(id),r=reading(id);return {configured,position:r?.position,previewAllowed:configured&&!dirty()&&!!key&&!!config.server&&CORE.canControl(r,50),allowed:configured&&controlReady(id,50),token:'real:'+generation}},houseSnapshot,brightnessControl,focusPopup,consumptionSnapshot,connectionSnapshot,commandKitchen,kitchenEnsureFresh,refreshEquipment,activitySnapshot,dehumidifierSnapshot,dehumidifierEnsureFresh,commandDehumidifier,heaterSnapshot,heaterEnsureFresh,commandHeater,hasUnsavedChanges:dirty,windowSnapshot,windowEnsureFresh,commandOffice,officeEnsureFresh,mediaSnapshot,mediaEnsureFresh,commandMedia,inspectDoorSensor,inspectDoorGateway,sensorMarkup,sensorCaption,fanSnapshot,fanEnsureFresh,commandFan,alarmSnapshot,alarmEnsureFresh,commandAlarm,energySnapshot,energyEnsureFresh,doorSnapshot,doorEnsureFresh,evSnapshot,commandEV,evEnsureFresh,lampSnapshot,isBusy:()=>busy||commandCount>0||lightGroupBusy||groupBusy||alarmTarget!==null||fanTarget!==null||treeTarget!==null||heaterTarget!==null||dehumidifierTarget!==null||mediaTargets.size>0,sensorEntries:()=>CORE.SENSOR_ROOM_IDS.map(id=>({id,name:rooms.find(room=>room.id===id)?.name||(id==='cellar'?'Cave':id),configured:!!sensorBinding(id)})),sensorBinding,sensorReading,lightBinding,lightReading,lightCaption,lightValue,commandLight,commandAllLights,binding,reading,roomCaption:caption,decorateRoom,refresh,command,commandAll,ensureFresh,ensureBlindFresh};
+ async function prepareMorningBlind(){
+  const version=generation,b=binding('master');if(!b||dirty())return false;
+  const until=Date.now()+20000;while(commandCount||groupBusy||lightGroupBusy){if(Date.now()>=until||version!==generation||dirty())return false;await new Promise(resolve=>setTimeout(resolve,80))}
+  if(version!==generation||dirty())return false;
+  window.CasaShellyLive?.prepareCommand?.({server:config.server},{id:b.deviceId});
+  await refresh({quiet:true,ids:[b.deviceId],force:true,priority:true,confirmation:true,feedback:true});
+  return version===generation&&!dirty();
+ }
+ window.CasaShelly={prepareMorningBlind,morningBlindPending:()=>targets.has('master'),refreshLive:ids=>refresh({quiet:true,ids:ids??CORE.deviceIds(config),force:true,priority:ids!==undefined,confirmation:ids!==undefined,ignoreScope:true,feedback:false}),emitterReadiness:()=>({ready:!!(key&&config.server)&&!dirty(),reason:!key?'Falta a chave Shelly Cloud neste dispositivo':dirty()?'Há alterações Shelly por guardar':''}),sharedConfiguration,applySharedConfiguration,applySharedDisabled,christmasTreeSnapshot,commandChristmasTree,blindGestureSnapshot(id){const configured=!!binding(id),r=reading(id);return {configured,position:r?.position,previewAllowed:configured&&!dirty()&&!!key&&!!config.server&&CORE.canControl(r,50),allowed:configured&&controlReady(id,50),token:'real:'+generation}},houseSnapshot,brightnessControl,focusPopup,consumptionSnapshot,connectionSnapshot,commandKitchen,kitchenEnsureFresh,refreshEquipment,activitySnapshot,dehumidifierSnapshot,dehumidifierEnsureFresh,commandDehumidifier,heaterSnapshot,heaterEnsureFresh,commandHeater,hasUnsavedChanges:dirty,windowSnapshot,windowEnsureFresh,commandOffice,officeEnsureFresh,mediaSnapshot,mediaEnsureFresh,commandMedia,inspectDoorSensor,inspectDoorGateway,sensorMarkup,sensorCaption,fanSnapshot,fanEnsureFresh,commandFan,alarmSnapshot,alarmEnsureFresh,commandAlarm,energySnapshot,energyEnsureFresh,doorSnapshot,doorEnsureFresh,evSnapshot,commandEV,evEnsureFresh,lampSnapshot,isBusy:()=>busy||commandCount>0||lightGroupBusy||groupBusy||alarmTarget!==null||fanTarget!==null||treeTarget!==null||heaterTarget!==null||dehumidifierTarget!==null||mediaTargets.size>0,sensorEntries:()=>CORE.SENSOR_ROOM_IDS.map(id=>({id,name:rooms.find(room=>room.id===id)?.name||(id==='cellar'?'Cave':id),configured:!!sensorBinding(id)})),sensorBinding,sensorReading,lightBinding,lightReading,lightCaption,lightValue,commandLight,commandAllLights,binding,reading,roomCaption:caption,decorateRoom,refresh,command,commandAll,ensureFresh,ensureBlindFresh};
  fill();summary();reapply();render();
  if(key&&config.server&&CORE.deviceIds(config).length)refresh({quiet:true});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){nextRefreshAt=0;schedulePoll()}});

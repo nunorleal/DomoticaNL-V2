@@ -177,7 +177,7 @@
  function toggleLamp(){return CasaMeteoCore.lampAction(window.CasaShelly,settings)}
  async function openMorningBlind({sunrise,sunset,timezone}={}){
   let prefs={};try{prefs=CasaMeteoCore.preferences(JSON.parse(localStorage.getItem('casa-nl-meteo-v1')||'{}'))}catch{}
-  const context=()=>({red:!host.hidden&&!document.hidden&&frame.contentDocument?.querySelector('main')?.dataset.nightPalette==='red',now:Date.now(),sunrise,sunset,morningBlindStart:prefs.morningBlindStart||'06:00',timezone:window.CasaEnvironment?.getState().city?.timezone||timezone||'Europe/Lisbon'});
+  const context=()=>({visible:!host.hidden&&!document.hidden,red:!host.hidden&&!document.hidden&&frame.contentDocument?.querySelector('main')?.dataset.nightPalette==='red',now:Date.now(),sunrise,sunset,morningBlindStart:prefs.morningBlindStart||'06:00',timezone:window.CasaEnvironment?.getState().city?.timezone||timezone||'Europe/Lisbon'});
   return CasaMeteoCore.morningBlindAction(window.CasaShelly,()=>window.CasaMeteoBridge.bedroomBlind(),context);
  }
  function indoorSensors(){return window.CasaShelly?.sensorEntries?.()||[]}
@@ -204,7 +204,7 @@
   indoorSensors,selectIndoorSensor,
   bedroomClimate:()=>CasaMeteoCore.indoorClimate(selectedIndoorSensor(),indoorSensors(),id=>window.CasaShelly?.sensorReading(id)),
   realTemperature:()=>CasaMeteoCore.realTemperature(window.CasaShelly?.sensorBinding('balcony'),window.CasaShelly?.sensorReading('balcony')),
-  bedroomBlind:()=>{const api=window.CasaShelly,row=api?.houseSnapshot().deviceRows.find(r=>r.kind==='cover'&&r.key==='master');return CasaMeteoCore.bedroomBlind(api?.binding('master'),api?.reading('master'),row?.status)},
+  bedroomBlind:()=>{const api=window.CasaShelly,row=api?.houseSnapshot().deviceRows.find(r=>r.kind==='cover'&&r.key==='master');const state=CasaMeteoCore.bedroomBlind(api?.binding('master'),api?.reading('master'),row?.status);return {...state,pending:!!api?.morningBlindPending?.(),moving:state.ready&&api?.reading('master')?.state==='opening'}},
   blindBusy:()=>!!window.CasaShelly?.isBusy(),
   lamp:()=>window.CasaShelly?.lampSnapshot('master')||{configured:false,state:null,busy:false,ready:false,error:''},
   city:()=>window.CasaEnvironment?.getState().city,

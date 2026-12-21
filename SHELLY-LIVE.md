@@ -23,3 +23,5 @@ Atualizar o emissor e todos os recetores para estas versões. Clientes antigos c
 Testes apenas com dados e Shellys fictícios. Cobrem três controladores de navegador, um emissor e dois recetores; comando direto e atualização partilhada; falhas e mudança de conta/função; frescura original; confirmação direta limitada, sem dependência do Supabase e sem regressão visual; canais Gen1, EM e BTHome. Migração executada duas vezes em PostgreSQL isolado (PGlite 0.6.3), verificando RLS, mudança/expiração de emissor, isolamento entre casas, ordem temporal e preservação do histórico.
 
 A fixture antiga de MeteoNL passou a fornecer a guarda `allowed` já usada pelo código de produção; não foi alterada a navegação MeteoNL. Nenhum comando nem consulta de equipamento real foi usado na validação.
+
+O botão matinal permite ainda uma única leitura direta do estore como preparação de um comando explícito num recetor. A autorização dura 30s e só abrange esse ID; o polling periódico permanece no emissor. Ver MORNING-BLIND.md.
