@@ -17,3 +17,13 @@ test('failed migration retains the original history and damaged compressed value
  const win=environment(),s=win.localStorage;s.setItem(KEY,history);const set=win.Storage.prototype.setItem;win.Storage.prototype.setItem=function(k,v){if(String(v).startsWith('@casa-lz1:'))throw Error('blocked');return set.call(this,k,v)};H.install(win);assert.equal(s.map.get(KEY),history);assert.equal(s.getItem(KEY),history);
  const packed=H.encode(history);assert.throws(()=>H.decode(packed.replace(/^@casa-lz1:\d+:/,'@casa-lz1:1:')),/histórico/i);
 });
+
+test('unchanged history reads decode once and repeated writes reuse compression',()=>{
+ const LZ=require('../vendor/lz-string-1.5.0.js'),compress=LZ.compressToUTF16,decompress=LZ.decompressFromUTF16;
+ let compressed=0,decoded=0;LZ.compressToUTF16=function(...args){compressed++;return compress.apply(this,args)};LZ.decompressFromUTF16=function(...args){decoded++;return decompress.apply(this,args)};
+ try{const win=environment(),s=win.localStorage;H.install(win);s.setItem(KEY,history);for(let i=0;i<20;i++){assert.equal(s.getItem(KEY),history);s.setItem(KEY,history)}assert.equal(compressed,1);assert.equal(decoded,0);
+ const remote=H.encode(history+' ');s.map.set(KEY,remote);for(let i=0;i<20;i++)assert.equal(s.getItem(KEY),history+' ');assert.equal(decoded,1);
+ s.map.set(KEY,remote.replace(/^@casa-lz1:\d+:/,'@casa-lz1:1:'));assert.throws(()=>s.getItem(KEY));s.removeItem(KEY);assert.equal(s.getItem(KEY),null);
+ }finally{LZ.compressToUTF16=compress;LZ.decompressFromUTF16=decompress}
+});
+test('failed writes never replace a previously cached history',()=>{const win=environment(7000),s=win.localStorage;H.install(win);s.setItem(KEY,history);const raw=s.map.get(KEY);assert.throws(()=>s.setItem(KEY,'x'.repeat(8000)+Array.from({length:20000},(_,i)=>String.fromCharCode(i)).join('')));assert.equal(s.map.get(KEY),raw);assert.equal(s.getItem(KEY),history)});

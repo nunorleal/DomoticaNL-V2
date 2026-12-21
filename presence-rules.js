@@ -105,7 +105,7 @@
  }
  order.addEventListener('change',arrange);
  function paint(){
-  if(dirty)return;const all=devices().filter(item=>!item.readOnly),legacy=legacyTree(),signature=JSON.stringify([settings,legacy,all.map(d=>[d.target,d.name,d.roomLabel,d.typeLabel,d.readOnly])]);if(signature===painted)return;painted=signature;enabled.checked=settings.enabled;for(const body of [...list.tBodies])body.remove();notices.replaceChildren();
+  if(dirty||window.CasaUIWork&&!window.CasaUIWork.visible(box))return;const all=devices().filter(item=>!item.readOnly),legacy=legacyTree(),signature=JSON.stringify([settings,legacy,all.map(d=>[d.target,d.name,d.roomLabel,d.typeLabel,d.readOnly])]);if(signature===painted)return;painted=signature;enabled.checked=settings.enabled;for(const body of [...list.tBodies])body.remove();notices.replaceChildren();
   if(!all.length){const p=document.createElement('p');p.textContent='Associa um Shelly com saída de ligar/desligar para configurar ações de presença.';notices.append(p)}
   for(const item of all){
    const row=document.createElement('tr');row.className='presence-rule-device';row.dataset.target=item.target;row.dataset.name=item.name;row.dataset.room=item.roomLabel;row.dataset.type=item.typeLabel;row.dataset.editable=String(!item.readOnly);if(isTree(item))row.dataset.tree='true';
@@ -149,7 +149,7 @@
  function refresh(){if(host.querySelector('.presence-history-shortcuts')&&host.lastElementChild!==box)host.append(box);paint();void engine.run()}
  window.CasaPresenceRules={applyShared:value=>apply(value),snapshot:()=>C.validate(settings),devices};
  for(const name of ['presencechange','energychange','shellychange','shellyactivitychange','sharedpreferencesapplied','roomnameschange','christmastreechange'])window.addEventListener(name,refresh);
- document.getElementById('presence-settings-group')?.addEventListener('toggle',refresh);
+ document.getElementById('presence-settings-group')?.addEventListener('toggle',refresh);box.addEventListener('toggle',refresh);
  setInterval(()=>{if(!document.hidden||window.CasaPresence?.automationSnapshot?.().emitter)refresh()},10000);
  refresh();
 })();

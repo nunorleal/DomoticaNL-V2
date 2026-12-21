@@ -147,6 +147,6 @@
   const button=event.target.closest('[data-sensor-history]');
   if(button){event.preventDefault();event.stopPropagation();open(button.dataset.sensorHistory,button.dataset.sensorName,button)}
  });
- window.addEventListener('sensorhistorychange',()=>{if(dialog.open)render()});
+ const backgroundPaint=window.CasaUIWork?.task(()=>{if(dialog.open)render()},{blocked:()=>window.CasaUIWork.editing(dialog)});dialog.addEventListener('close',()=>backgroundPaint?.cancel());dialog.addEventListener('focusout',()=>{if(dialog.open)backgroundPaint?.schedule()});window.addEventListener('sensorhistorychange',()=>{if(dialog.open){if(backgroundPaint)backgroundPaint.schedule();else render()}});
  window.CasaSensorHistoryView={open};
 })();

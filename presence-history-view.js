@@ -111,7 +111,7 @@
  $('.presence-history-settings').addEventListener('click',()=>{dialog.close();if(window.CasaMeteoBridge?.visible())window.CasaMeteoBridge.openPresenceSettings();else window.CasaPresence?.openSettings()});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-presence-history]');if(b){e.preventDefault();open(Number(b.dataset.presenceHistory),{trigger:b})}});
  document.addEventListener('visibilitychange',()=>{if(dialog.open&&!document.hidden){stay();renderChooser()}});
- window.addEventListener('presencehistorychange',()=>{if(dialog.open)render()});window.CasaPresenceHistoryView={open};
+ const backgroundPaint=window.CasaUIWork?.task(()=>{if(dialog.open)render()},{blocked:()=>window.CasaUIWork.editing(dialog)});dialog.addEventListener('close',()=>backgroundPaint?.cancel());dialog.addEventListener('focusout',()=>{if(dialog.open)backgroundPaint?.schedule()});window.addEventListener('presencehistorychange',()=>{if(dialog.open){if(backgroundPaint)backgroundPaint.schedule();else render()}});window.CasaPresenceHistoryView={open};
  // Horizontal touch gestures change the date window; vertical scroll and pinch zoom remain native.
  let swipe=null,swipeClickUntil=0;
  const releaseSwipe=id=>{if(dialog.hasPointerCapture?.(id))dialog.releasePointerCapture(id)};

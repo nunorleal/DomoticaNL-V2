@@ -58,8 +58,9 @@
  window.CasaAppUpdate={current,check:search,remoteReason,remoteReady:()=>!working&&!remoteReason(),remoteActive:value=>{remoteBusy=value},applyRemote:(guard=()=>'')=>apply(false,()=>remoteReason()||guard())};
  const touch=()=>{lastActivity=Date.now()};
  for(const event of ['pointerdown','touchstart','keydown','wheel','input'])document.addEventListener(event,touch,{capture:true,passive:true});
- const frames=new WeakSet();function attachFrames(){for(const frame of document.querySelectorAll('iframe')){if(frames.has(frame))continue;frames.add(frame);const bind=()=>{try{for(const event of ['pointerdown','touchstart','keydown','wheel','input'])frame.contentDocument?.addEventListener(event,touch,{capture:true,passive:true})}catch{}};frame.addEventListener('load',bind);bind()}}
- new MutationObserver(attachFrames).observe(document.body,{childList:true,subtree:true});attachFrames();
+ const bindFrame=frame=>{try{for(const event of ['pointerdown','touchstart','keydown','wheel','input'])frame.contentDocument?.addEventListener(event,touch,{capture:true,passive:true})}catch{}};
+ if(window.CasaUIWork)window.CasaUIWork.observeFrames(bindFrame);
+ else document.querySelectorAll('iframe').forEach(frame=>{frame.addEventListener('load',()=>bindFrame(frame));bindFrame(frame)});
  for(const event of ['online','pageshow','focus'])window.addEventListener(event,()=>void auto.tick());
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){touch();void auto.tick()}});
  setInterval(()=>void auto.tick(),5000);auto.reset();

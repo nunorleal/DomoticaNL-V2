@@ -21,9 +21,11 @@
   if(!LZ||win.__casaHistoryStorageInstalled)return false;
   let area;try{area=win.localStorage}catch{return false}
   const prototype=win.Storage?.prototype;if(!prototype)return false;
-  const get=prototype.getItem,set=prototype.setItem;
-  prototype.getItem=function(key){const value=get.call(this,key);return this===area&&keys.has(String(key))?decode(value):value};
-  prototype.setItem=function(key,value){return set.call(this,key,this===area&&keys.has(String(key))?encode(String(value)):value)};
+  const get=prototype.getItem,set=prototype.setItem,cache=new Map();let size=0;
+  function remember(key,raw,text){const old=cache.get(key);if(old){size-=old.raw.length+old.text.length;cache.delete(key)}if(raw===null||text===null||raw.length+text.length>4*1024*1024)return;
+   cache.set(key,{raw,text});size+=raw.length+text.length;while(size>4*1024*1024){const first=cache.keys().next().value,item=cache.get(first);size-=item.raw.length+item.text.length;cache.delete(first)}}
+  prototype.getItem=function(key){const value=get.call(this,key);key=String(key);if(this!==area||!keys.has(key))return value;const old=cache.get(key);if(old&&old.raw===value)return old.text;const text=decode(value);remember(key,value,text);return text};
+  prototype.setItem=function(key,value){key=String(key);if(this!==area||!keys.has(key))return set.call(this,key,value);const text=String(value),old=cache.get(key),raw=old?.text===text?old.raw:encode(text);const result=set.call(this,key,raw);remember(key,raw,text);return result};
   win.__casaHistoryStorageInstalled=true;
   // Replacing a value is atomic. If saving is blocked the original remains intact.
   for(const key of keys)try{

@@ -32,11 +32,7 @@
  }});
  row.addEventListener(t2?'click':'change',()=>{void control.set(input?input.checked:!control.snapshot().enabled)});
  // Touches inside the same-origin MeteoNL iframe can unlock the silent fallback too.
- const frames=new WeakSet();
- const attach=()=>document.querySelectorAll('iframe').forEach(frame=>{
-  if(frames.has(frame))return;frames.add(frame);
-  const bind=()=>{try{for(const event of ['pointerdown','touchend','keydown'])frame.contentDocument?.addEventListener(event,()=>control.retry())}catch{}};
-  frame.addEventListener('load',bind);bind();
- });
- new MutationObserver(attach).observe(document.body,{childList:true,subtree:true});attach();
+ const bind=frame=>{try{for(const event of ['pointerdown','touchend','keydown'])frame.contentDocument?.addEventListener(event,()=>control.retry())}catch{}};
+ if(window.CasaUIWork)window.CasaUIWork.observeFrames(bind);
+ else document.querySelectorAll('iframe').forEach(frame=>{frame.addEventListener('load',()=>bind(frame));bind(frame)});
 })();
