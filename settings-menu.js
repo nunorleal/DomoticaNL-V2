@@ -11,6 +11,7 @@
     meteo: '<path d="M7 3v2M3 7H1m10-4L9.6 4.4M3.4 3.4 4.8 4.8M9 8a3 3 0 1 0-4 3"/><path d="M8 20a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 19 13a3.5 3.5 0 0 1-.5 7Z"/>',
     presence: '<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v3"/>',
     energy: '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
+    update: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 11.6-1.6L20 8M4 16l2.4 2.6A7 7 0 0 0 18 17"/>',
     backup: '<path d="M4 8v12h16V8M3 4h18v4H3zm6 8h6"/>'
   };
   function section(id, title, icon, ...content) {
@@ -52,7 +53,9 @@
   plant.querySelector('summary').after(environment);
   const presenceContent=document.createElement('div');presenceContent.id='presence-settings-content';presenceContent.className='presence-settings-content';
   const presence=section('presence-settings-group','Presenças','presence',presenceContent);
-  const groups = [plant, meteo, presence, shelly, energy, backupGroup];
+  const syncActions=document.createElement('div');syncActions.id='sync-settings-actions';
+  const updates=section('updates-settings-group','Atualização','update',syncActions);
+  const groups = [plant, meteo, presence, shelly, energy, backupGroup, updates];
   const shellyEditor = document.getElementById('shelly-dialog');
   if (shellyEditor) {
     const editorBack = document.createElement('button');
@@ -89,8 +92,9 @@
     'Protetor de ecrã, cidade, relógio e modo noturno',
     'Pessoas, fotografias, UniFi, histórico e automatizações',
     'Ligação, associações e estado dos equipamentos',
-    'Tarifários, sincronização e emissor',
-    'Exportar e importar ficheiros JSON'
+    'Tarifários e histórico de consumos',
+    'Exportar e importar ficheiros JSON',
+    'Sincronização, emissor e dispositivos'
   ];
   for (const [index, group] of groups.entries()) {
     group.setAttribute('name', 'house-settings-sections');
@@ -129,6 +133,7 @@
 
   function openGroup(group) {
     if (!dialog.open) dialog.showModal();
+    if(group===updates){showMain();window.dispatchEvent(new Event('updatesettingsopen'));return;}
     if (activeGroup === meteo && group !== meteo) {
       for (const subgroup of meteoContent.querySelectorAll('.meteo-preference-group[open]')) subgroup.open = false;
     }
@@ -170,6 +175,7 @@
     openMeteo: () => openGroup(meteo),
     openPlant: () => openGroup(plant),
     openPresence: () => openGroup(presence),
+    openUpdates: () => openGroup(updates),
     openShelly: () => openGroup(shelly)
   };
 })();

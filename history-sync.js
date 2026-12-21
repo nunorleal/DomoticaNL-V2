@@ -23,11 +23,12 @@
   const setSharedActivity = row => window.CasaMeteoActivity?.setShared(row);
   let status = 'Inicia sessão para consultar o histórico partilhado.';
 
-  const settings = document.getElementById('energy-settings-actions');
+  const settings = document.getElementById('sync-settings-actions') || document.getElementById('energy-settings-actions');
   const access = document.createElement('button');
   access.type = 'button';
   access.className = 'secondary-action';
-  access.textContent = 'Sincronizar histórico';
+  access.textContent = 'Atualização';
+  access.hidden = settings.id === 'sync-settings-actions';
   settings.append(access);
 
   const indicator = document.createElement('button');
@@ -49,7 +50,7 @@
   dialog.setAttribute('aria-labelledby', 'history-sync-title');
   dialog.innerHTML = `
     <button type="button" class="energy-tariff-close" aria-label="Fechar">×</button>
-    <h2 id="history-sync-title">Sincronizar histórico</h2>
+    <h2 id="history-sync-title">Atualização</h2>
     <form>
       ${fromFile ? '<p class="energy-hint">Neste ficheiro local, a sessão dura enquanto a página estiver aberta. Para guardar a sessão, abre a app por HTTPS ou localhost.</p>' : ''}
       <label>Email <input type="email" autocomplete="username" required></label>
@@ -175,7 +176,7 @@
       indicator.dataset.role = role;
       indicator.dataset.disconnected = String(disconnected);
       roleLabel.textContent = showNoWriter && !disconnected ? 'Sem\nemissor' : role;
-      const action = 'Abrir sincronização e dispositivos';
+      const action = 'Abrir atualização e dispositivos';
       indicator.setAttribute('aria-label', [role, disconnected ? 'Sem ligação' : '', showNoWriter ? noWriter : '', action].filter(Boolean).join(' · '));
       indicator.title = [action, showNoWriter ? noWriter : '', status].filter(Boolean).join(' · ');
     }
@@ -417,6 +418,7 @@
   }
   dialog.addEventListener('toggle',()=>{if(dialog.open)void devices?.refresh()});
   access.addEventListener('click', openSyncDialog);
+  window.addEventListener('updatesettingsopen',()=>openSyncDialog());
   indicator.addEventListener('click', openSyncDialog);
   dialog.querySelector('.energy-tariff-close').addEventListener('click', () => dialog.close());
   function signInError(error) {
