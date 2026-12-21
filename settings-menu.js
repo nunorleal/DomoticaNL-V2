@@ -11,7 +11,7 @@
     meteo: '<path d="M7 3v2M3 7H1m10-4L9.6 4.4M3.4 3.4 4.8 4.8M9 8a3 3 0 1 0-4 3"/><path d="M8 20a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 19 13a3.5 3.5 0 0 1-.5 7Z"/>',
     presence: '<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v3"/>',
     energy: '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
-    update: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 11.6-1.6L20 8M4 16l2.4 2.6A7 7 0 0 0 18 17"/>',
+    update: '<path fill="currentColor" stroke="none" d="M4.4 8.4C8.4 1.3 18.4 1.2 21.2 10.3H23L19.6 15.4 16.2 10.3H18C16.3 4.9 8.8 4.3 4.4 8.4Z"/><path fill="currentColor" stroke="none" transform="rotate(180 12 12)" d="M4.4 8.4C8.4 1.3 18.4 1.2 21.2 10.3H23L19.6 15.4 16.2 10.3H18C16.3 4.9 8.8 4.3 4.4 8.4Z"/>',
     backup: '<path d="M4 8v12h16V8M3 4h18v4H3zm6 8h6"/>'
   };
   function section(id, title, icon, ...content) {
