@@ -6,11 +6,11 @@ Cada instalação tem de receber esta função pelo menos uma vez. Uma app anter
 
 O pedido explícito funciona independentemente do intervalo/desativação da procura automática. A instalação aguarda menus fechados, cinco segundos sem interação, ausência de alterações Shelly por guardar e fim das operações em curso. O descarregamento verifica novamente essas guardas e a sessão antes de navegar. O destino é sempre a página publicada da própria app, na mesma origem; o Supabase não fornece URLs ou código para executar. Versões iguais ou anteriores não provocam recarga/downgrade. Um marcador local por conta, casa e instalação impede repetir a recarga pelo mesmo pedido. Configurações, histórico, credenciais e função do dispositivo são preservados.
 
-## Ativação pendente
+## Ativação em produção
 
 `remote-app-update.sql` é um script de instalação para o projeto Supabase existente. Cria duas tabelas novas (`casa_app_update_requests`, `casa_app_update_receipts`), regras de leitura por proprietário e duas funções restritas à conta autenticada. O remetente tem de estar registado recentemente; confirmações antigas/expiradas não substituem as de pedidos novos. Não altera tabelas de históricos, dados de pessoas nem a concessão do emissor.
 
-A primeira tentativa de aplicação em produção foi cancelada na confirmação do cliente; o Supabase respondeu «Nothing was run». Uma consulta posterior confirmou que as duas tabelas não existem. A instalação continua pendente de aprovação. A versão revista não tem instruções DROP POLICY, DROP TABLE, DELETE ou TRUNCATE: mantém as políticas existentes e só cria as ausentes. As cláusulas ON DELETE CASCADE são relações das novas tabelas para a conta; não executam qualquer eliminação durante a instalação.
+A versão revista foi aprovada pelo utilizador e aplicada em produção em 21/12/2026, com resultado `success: true`. A verificação confirmou as duas tabelas, RLS ativa e uma política de leitura por proprietário em cada tabela. A verificação de segurança, desempenho e saúde não encontrou problemas críticos. A versão revista não tem instruções DROP POLICY, DROP TABLE, DELETE ou TRUNCATE: mantém as políticas existentes e só cria as ausentes. As cláusulas ON DELETE CASCADE são relações das novas tabelas para a conta; não executam qualquer eliminação durante a instalação.
 
 Os controlos de acesso usam permissões explícitas e RLS, conforme a [documentação Supabase](https://supabase.com/docs/guides/api/securing-your-api). Não são armazenadas chaves ou palavras-passe nestas tabelas, apenas o pedido, identificação da instalação, versão, estado e mensagens limitadas. Não foi enviado nenhum pedido real de atualização remota durante os testes.
 
