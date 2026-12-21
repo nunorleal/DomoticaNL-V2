@@ -1,8 +1,10 @@
 /* Account-scoped device heartbeats. No credentials or hardware commands are sent. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.CasaDeviceRegistry=factory()})(typeof window==='undefined'?globalThis:window,function(){
  'use strict';
+ const version=value=>typeof value==='string'&&/^\d{1,3}\.\d{1,3}(?:\.\d{1,3})?$/.test(value)?value:null;
+ const versionLabel=(row,ownId,current)=>{const value=version(row.id===ownId?current:row.version);return value?'v'+value:'Versão não comunicada'};
  const active=(lastSeen,serverNow)=>Number.isFinite(Date.parse(lastSeen))&&Date.parse(serverNow)-Date.parse(lastSeen)<90000;
- function mount({house,host,getSession,getClient,getWriter,readiness,accept,storage=localStorage}){
+ function mount({house,host,getSession,getClient,getWriter,readiness,accept,storage=localStorage,appVersion=version(document.querySelector?.('meta[name="application-version"]')?.content)}){
   const box=document.createElement('section');box.className='device-registry';
   box.innerHTML='<h3>Dispositivos</h3><form class="device-registry-name"><label>Nome deste dispositivo<input maxlength="60" required autocomplete="off"></label><button class="secondary-action">Guardar nome</button></form><p class="energy-hint">Ativo: comunicou nos últimos 90 segundos. Os dispositivos fora de casa também aparecem. Só aparecem instalações atualizadas e com sessão iniciada nesta conta.</p><div class="device-registry-list"></div><p role="status" aria-live="polite"></p><button type="button" class="secondary-action" data-device-refresh>Atualizar dispositivos</button><button type="button" class="secondary-action" data-device-cancel hidden>Cancelar transferência</button>';
   host.append(box);
@@ -19,7 +21,7 @@
     const line=document.createElement('div');line.className='device-registry-row';
     const info=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small');
     name.textContent=row.name+(row.id===device?.id?' · este dispositivo':'');
-    detail.textContent=(online?'Ativo':'Inativo')+' · '+(row.emitter?'Emissor':'Recetor')+' · '+new Date(row.lastSeen).toLocaleString('pt-PT',{timeZone:'Europe/Lisbon'})+(row.ready?'':' · '+(row.reason||'Por preparar'));
+    detail.textContent=(online?'Ativo':'Inativo')+' · '+(row.emitter?'Emissor':'Recetor')+' · '+versionLabel(row,device?.id,appVersion)+' · '+new Date(row.lastSeen).toLocaleString('pt-PT',{timeZone:'Europe/Lisbon'})+(row.ready?'':' · '+(row.reason||'Por preparar'));
     info.append(name,detail);line.dataset.active=String(online);line.dataset.emitter=String(row.emitter);line.append(info);
     if(!row.emitter){const button=document.createElement('button');button.type='button';button.className='secondary-action';button.textContent=request?.status==='pending'&&request.target===row.id?'Transferência pendente':'Tornar emissor';button.disabled=requestBusy||!row.ready||request?.status==='pending'&&request.target===row.id;button.addEventListener('click',()=>choose(row));line.append(button)}
     list.append(line);
@@ -37,7 +39,10 @@
    if(busy||!owner||document.hidden||!navigator.onLine)return;busy=true;const current=owner,token=epoch;
    try{
     const writer=getWriter(),ready=readiness();
-    const {data,error}=await getClient().rpc('casa_device_registry',{p_house:house,p_device:device.id,p_name:device.name,p_writer:writer.key,p_ready:ready.ready,p_reason:ready.reason||''});
+    const args={p_house:house,p_device:device.id,p_name:device.name,p_writer:writer.key,p_ready:ready.ready,p_reason:ready.reason||''};
+    let {data,error}=await getClient().rpc('casa_device_registry',{...args,p_version:version(appVersion)}),legacy=false;
+    if(current!==owner||token!==epoch)return;
+    if(['PGRST202','42883'].includes(error?.code)){legacy=true;({data,error}=await getClient().rpc('casa_device_registry',args))}
     if(current!==owner||token!==epoch)return;
     if(error){if(['PGRST202','42883'].includes(error.code))throw Error('É necessário instalar device-registry.sql no Supabase para ativar os dispositivos.');throw Error('Não foi possível consultar os dispositivos. A lista não confirma o estado atual.');}
     rows=data.devices||[];serverNow=data.serverNow;receivedAt=Date.now();request=data.request;
@@ -49,6 +54,7 @@
     else if(request?.status==='expired')status.textContent='O pedido expirou sem confirmação. O emissor não foi transferido.';
     else if(request?.status==='cancelled')status.textContent='Transferência cancelada.';
     else if(!request)status.textContent='Lista atualizada.';
+    if(legacy)status.textContent+=' Para receber as versões dos outros dispositivos, falta aplicar device-registry-version.sql no Supabase.';
     render();
    }catch(e){if(current===owner&&token===epoch){rows=[];render();box.querySelector('h3').textContent='Dispositivos';status.textContent=e.message}}
    finally{busy=false}
@@ -67,5 +73,5 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void poll()});
   box.hidden=true;return {connect,refresh:poll};
  }
- return {mount,active};
+ return {mount,active,version,versionLabel};
 });

@@ -17,3 +17,16 @@ test('Device client persists local identity, accepts once, clears stale state an
  session=null;registry.connect();assert.equal(box.hidden,true);assert.equal(box.querySelector('.device-registry-list').children.length,0);
  global.setInterval=nativeInterval;
 });
+test('device versions render alongside roles and old backend remains usable',async()=>{
+ const {mount}=require('../device-registry.js');
+ const nativeInterval=global.setInterval,nativeClear=global.clearInterval;global.setInterval=()=>0;global.clearInterval=()=>{};
+ global.document={hidden:false,createElement:()=>new El(),addEventListener(){}};Object.defineProperty(global,'navigator',{value:{onLine:true,userAgent:'Android',platform:'Linux',maxTouchPoints:1},configurable:true});global.window={addEventListener(){}};
+ const calls=[],disk=new Map(),storage={getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},host=new El();
+ const client={rpc:async(name,args)=>{calls.push(args);if('p_version'in args)return {error:{code:'PGRST202'}};return {data:{serverNow:new Date().toISOString(),devices:[{id:args.p_device,name:'This tablet',lastSeen:new Date().toISOString(),ready:true,emitter:false},{id:'remote',name:'Samsung',version:'2.290',lastSeen:new Date().toISOString(),ready:true,emitter:true},{id:'legacy',name:'Old tablet',lastSeen:new Date().toISOString(),ready:true,emitter:false}],request:null}}}};
+ try{
+ const registry=mount({house:'t2',host,appVersion:'2.291',getSession:()=>({user:{id:'owner'}}),getClient:()=>client,getWriter:()=>({key:'writer-key'}),readiness:()=>({ready:true}),accept:async()=>{},storage});registry.connect();await settle();
+ assert.equal(calls.length,2);assert.equal(calls[0].p_version,'2.291');assert.equal('p_version'in calls[1],false);
+ const box=host.children[0],rows=box.querySelector('.device-registry-list').children,detail=i=>rows[i].children[0].children[1].textContent;
+ assert.match(detail(0),/Recetor · v2.291/);assert.match(detail(1),/Emissor · v2.290/);assert.match(detail(2),/Versão não comunicada/);assert.match(box.querySelector('[role=status]').textContent,/device-registry-version.sql/);
+ }finally{global.setInterval=nativeInterval;global.clearInterval=nativeClear}
+});
