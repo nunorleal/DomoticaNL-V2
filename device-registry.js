@@ -22,6 +22,7 @@
     const info=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small');
     name.textContent=row.name+(row.id===device?.id?' · este dispositivo':'');
     detail.textContent=(online?'Ativo':'Inativo')+' · '+(row.emitter?'Emissor':'Recetor')+' · '+versionLabel(row,device?.id,appVersion)+' · '+new Date(row.lastSeen).toLocaleString('pt-PT',{timeZone:'Europe/Lisbon'})+(row.ready?'':' · '+(row.reason||'Por preparar'));
+    const update=window.CasaRemoteAppUpdates?.deviceStatus?.(house,row.id,row.id===device?.id?appVersion:row.version);if(update)detail.textContent+=' · '+update;
     info.append(name,detail);line.dataset.active=String(online);line.dataset.emitter=String(row.emitter);line.append(info);
     if(!row.emitter){const button=document.createElement('button');button.type='button';button.className='secondary-action';button.textContent=request?.status==='pending'&&request.target===row.id?'Transferência pendente':'Tornar emissor';button.disabled=requestBusy||!row.ready||request?.status==='pending'&&request.target===row.id;button.addEventListener('click',()=>choose(row));line.append(button)}
     list.append(line);
@@ -68,10 +69,11 @@
   form.addEventListener('submit',e=>{e.preventDefault();if(!device)return;const name=input.value.trim().slice(0,60);if(!name)return;device.name=name;try{save();void poll()}catch{status.textContent='Não foi possível guardar o nome.'}});
   refresh.addEventListener('click',()=>void poll());
   cancel.addEventListener('click',async()=>{if(requestBusy||!request)return;requestBusy=true;const current=owner;try{const {error}=await getClient().rpc('casa_cancel_device_writer',{p_house:house,p_request:request.id});if(error)throw error}catch{if(current===owner)status.textContent='Não foi possível cancelar a transferência.'}finally{requestBusy=false;if(current===owner)void poll()}});
+  window.addEventListener('remoteappupdatechange',()=>{if(serverNow&&rows.length)render()});
   for(const event of ['online','pageshow','focus'])window.addEventListener(event,()=>void poll());
   window.addEventListener('offline',()=>{rows=[];render();box.querySelector('h3').textContent='Dispositivos';status.textContent='Sem ligação. Não é possível confirmar os dispositivos ativos.'});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void poll()});
-  box.hidden=true;return {connect,refresh:poll};
+  box.hidden=true;return {connect,refresh:poll,identity:()=>device?.id||null};
  }
  return {mount,active,version,versionLabel};
 });

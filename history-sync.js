@@ -124,6 +124,8 @@
     }
   });
 
+  const remoteUpdates=window.CasaRemoteAppUpdates?.mount({house,host:userControls,getSession:()=>session,getClient:()=>client,registry:devices});
+
   async function ensureWriter(){
     const writer=writerSettings(),owner=session?.user.id;
     if(!owner||!writer?.enabled||!client)return false;
@@ -219,6 +221,7 @@
         window.CasaShellyLive?.connect(client,session?.user.id??null,{getWriter:writerSettings,ensureWriter});
         presence?.connect(client, session?.user.id ?? null, () => writerSettings()?.enabled === true);
         devices?.connect();
+        remoteUpdates?.connect();
         window.CasaSensorHistory?.connect(client, session?.user.id ?? null, () => writerSettings()?.enabled === true);
         if (session) sync();
       }, 0);

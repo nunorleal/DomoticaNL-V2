@@ -11,3 +11,5 @@
 #settings-dialog :is(.screen-awake-setting,.device-lock-setting,.app-update-setting){padding-inline:0;gap:10px}
 #settings-dialog :is(.screen-awake-setting,.device-lock-setting,.app-update-setting)>svg{box-sizing:border-box;flex:0 0 32px;width:32px;height:32px;padding:6px;border-radius:9px;background:#e6eff6;color:#426e8c}
 .app-update-auto{display:grid;gap:8px;margin-top:18px;font-size:13px;font-weight:550}.app-update-auto select{width:100%;min-height:40px;padding:8px;border:1px solid #c5dbe7;border-radius:8px;background:#fff;color:inherit;font:inherit}
+
+.remote-app-updates{border-top:1px solid #d5e2eb;margin-top:20px;padding-top:16px}.remote-app-updates>button{margin:0;min-height:44px}.remote-app-updates>h3{margin:0 0 12px}.remote-app-updates[hidden]{display:none}
