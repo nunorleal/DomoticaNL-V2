@@ -63,17 +63,20 @@
   }catch{paint('Ligação aos estados Shelly indisponível · últimos dados preservados.')}
  }
  function connect(client,owner,{getWriter,ensureWriter}){
-  if(ctx?.owner===owner&&ctx?.client===client)return;
+  if(ctx?.owner===owner&&ctx?.client===client){void tick(true);return;}
   if(channel&&ctx?.client)void ctx.client.removeChannel(channel);channel=null;
   ctx=owner?{client,owner,getWriter,ensureWriter,writer:()=>getWriter()?.enabled===true}:null;
   cache=new Map();revision='';pulling=null;lastPull=0;nextFull=0;nextRequests=0;processed.clear();pendingRequests.clear();appliedRevision='';
   paint(owner?'A ligar à partilha de estados Shelly…':'Inicie sessão no Supabase para receber os estados do emissor.');
   if(!ctx)return;const c=ctx;
+  // Fetch the stored snapshot first. WebSocket availability is not a startup prerequisite.
+  void tick(true);
+  try{
   channel=client.channel('shelly-live-'+house+'-'+owner)
    .on('postgres_changes',{event:'*',schema:'public',table:'casa_shelly_live',filter:'house=eq.'+house},()=>{if(current(c)&&!c.writer())void tick(true)})
    .on('postgres_changes',{event:'*',schema:'public',table:'casa_shelly_refresh',filter:'house=eq.'+house},()=>{if(current(c)&&c.writer()){nextRequests=0;void tick()}})
-   .subscribe(()=>{if(current(c))void tick(true)});
-  void tick(true);
+   .subscribe(state=>{if(current(c)&&state==='SUBSCRIBED')void tick(true)});
+  }catch{channel=null;/* HTTP polling remains active if Realtime cannot start. */}
  }
  function disconnect(){const old=ctx;ctx=null;cache=new Map();revision='';appliedRevision='';pendingRequests.clear();pulling=null;lastPull=0;if(channel&&old?.client)void old.client.removeChannel(channel);channel=null}
  window.CasaShellyLive={...bridge,connect,disconnect,status:()=>status,receiving:()=>!!ctx&&!ctx.writer()};

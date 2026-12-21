@@ -50,8 +50,8 @@
    const cache=directIds.length===ids.length?new Map():await pull(c);
    if(!valid(c,current)||c.writer())throw Error('A função deste dispositivo mudou. Atualize os dados.');
    const rows=ids.map(id=>{const key=host+'|'+id.toLowerCase(),shared=cache.get(key),own=local.get(key);if(own&&(!shared||own.at>shared.at))return own;if(shared&&own)local.delete(key);return shared});
-   if(rows.some(row=>!row))throw Error('A aguardar os estados destes equipamentos enviados pelo emissor.');
-   return {devices:rows.filter(r=>r.device!==null).map(r=>r.device),observations:Object.fromEntries(rows.map(r=>[r.id,r.at]))};
+   const available=rows.filter(Boolean);
+   return {devices:available.filter(r=>r.device!==null).map(r=>r.device),observations:Object.fromEntries(available.map(r=>[r.id,r.at])),pendingIds:ids.filter((id,i)=>!rows[i])};
   }
   function commandAccepted(credentials,payload){const c=context();scope(c);if(!c?.owner)return;const host=server(credentials.server),ids=[...new Set((payload.id?[payload.id]:(payload.devices||[]).map(d=>d.id)).map(id=>id.toLowerCase()))];if(!c.writer())for(const id of ids)tickets.set(host+'|'+id,{until:now()+30000,remaining:5});if(ids.length)void Promise.resolve(notify(c,host,ids)).catch(()=>{})}
   return {read,commandAccepted};

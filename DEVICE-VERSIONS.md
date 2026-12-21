@@ -6,9 +6,9 @@ Cada instalação comunica a versão da aplicação carregada, obtida do meta `a
 
 A procura automática de atualizações continua independente: detetar uma atualização não prova que uma aplicação suspensa já a tenha aplicado. A versão indicada é a da página em execução quando o dispositivo comunicou, com a mesma distinção Ativo/Inativo já existente.
 
-## Ativação pendente
+## Ativação
 
-Aplicar `device-registry-version.sql` depois de `device-registry.sql` no projeto Supabase existente das duas casas. Nesta entrega a migração foi validada em PostgreSQL isolado, mas ainda não aplicada em produção por falta de acesso ao painel/ligação Supabase nesta sessão.
+`device-registry-version.sql` foi validada em PostgreSQL isolado e aplicada em produção em 21/12/2026, no projeto Supabase existente das duas casas, com resultado `success: true`. Os dispositivos passam a comunicar a versão na próxima ligação/heartbeat se já estiverem atualizados.
 
 Adiciona `app_version` e uma variante de sete argumentos do RPC existente. A variante de seis argumentos continua disponível e delega na nova, sem apagar uma versão já comunicada. Preserva RLS, isolamento por proprietário/casa, dados de histórico, identidade dos dispositivos e todas as regras de transferência. Valores de versão são validados e nunca derivados de outro dispositivo.
 
