@@ -45,7 +45,7 @@
   }
   return {accepted:request.keys.filter(k=>!Object.hasOwn(failed,k)),failed};
  }
- function create({fetch:send=globalThis.fetch,storage=null,now=()=>Date.now(),sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),interval=1500,timeout=20000,onChange=()=>{},locks=globalThis.navigator?.locks}={}){
+ function create({fetch:send=globalThis.fetch,storage=null,now=()=>Date.now(),sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),interval=1500,timeout=20000,onChange=()=>{},locks=globalThis.navigator?.locks,live=()=>globalThis.CasaShellyLive}={}){
   let chain=Promise.resolve(),activeRequest=null,lastScope='';const pools=new Map();
   const counts={queued:0,active:0,sent:0,completed:0,failed:0,cancelled:0,lastFailure:null};
   const poolKey=scope=>'shelly-cloud-traffic-v2:'+scope;
@@ -58,6 +58,11 @@
   function stats(server=lastScope){const state=pool(server);return {...counts,...(state.retryAt?{retryAt:state.retryAt}:{})}}
   function emit(){try{onChange(stats())}catch{}}
   function request(credentials,path,payload,isCurrent=()=>true){
+   const bridge=live();
+   if(path==='status'&&bridge?.read)return bridge.read(credentials,payload,isCurrent,(guard,ids=payload.ids)=>requestDirect(credentials,path,{...payload,ids},()=>isCurrent()&&guard()));
+   return requestDirect(credentials,path,payload,isCurrent).then(result=>{if(path!=='status'){try{bridge?.commandAccepted?.(credentials,payload)}catch{}}return result});
+  }
+  function requestDirect(credentials,path,payload,isCurrent=()=>true){
    // Snapshot before queueing: edits must never change a queued command's destination.
    let built;try{built=build(credentials,path,payload)}catch(error){return Promise.reject(error)}
    const scope=new URL(built.url).origin;lastScope=scope;counts.queued++;emit();

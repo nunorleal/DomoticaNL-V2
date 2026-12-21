@@ -190,6 +190,6 @@ test('tree banner opens its existing controls from MeteoNL',()=>{
  const code=fs.readFileSync(require.resolve('../meteo.js'),'utf8'),start=code.indexOf('const activityTargets={'),end=code.indexOf('const settingsDialog',start),calls=[];
  const condados=code.includes("window.CasaKitchenMeters.open('oven')"),expected=condados?'4':0;
  const window={CasaChristmasTree:{snapshot:()=>({position:{floor:'4'}}),open:()=>calls.push('tree')},CasaFloors:{current:()=>-1,show:f=>calls.push(f)}};
- const context={window,host:{hidden:false},home:()=>calls.push('home')};vm.createContext(context);vm.runInContext(code.slice(start,end)+';result=openActivityDevice("christmasTree")',context);
+ const context={window,allowed:()=>true,host:{hidden:false},home:()=>calls.push('home')};vm.createContext(context);vm.runInContext(code.slice(start,end)+';result=openActivityDevice("christmasTree")',context);
  assert.equal(context.result,true);assert.deepEqual(calls,['home',expected,'tree']);
 });
