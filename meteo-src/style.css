@@ -316,25 +316,38 @@ main {
   margin-top: auto;
 }
 .glass {
-  /* Broad, asymmetric reflections rather than a continuous bevel. */
+  position: relative;
   background:
     radial-gradient(ellipse at 8% 0%, #ffffff59, transparent 46%),
     radial-gradient(ellipse at 100% 100%, #d7f3ff47, transparent 43%),
     linear-gradient(112deg, #ffffff08 12%, #ffffff2b 28%, transparent 48%),
     linear-gradient(160deg, #dcefff14, #102d4726 65%, #badfff14), #15364e66;
   text-shadow: 0 1px 3px #001c3d66;
-  border: 1px solid #effaff70;
-  box-shadow:
-    inset 0 1px 0 #ffffffbf,
-    inset 1px 0 0 #ffffff59,
-    inset 0 -1px 0 #e1f6ff99,
-    inset 0 0 0 3px #ffffff0a,
-    0 5px 16px #00152626;
+  border: 1px solid #effaff1f;
+  box-shadow: 0 5px 16px #0015261c;
   border-radius: 23px;
   -webkit-backdrop-filter: blur(16px) saturate(120%);
   backdrop-filter: blur(16px) saturate(120%);
   overflow: hidden;
 }
+/* The mask excludes the entire centre: edge highlights cannot tint the content. */
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(125deg, #ffffffb3 0%, #ffffff20 16%, transparent 36%, transparent 63%, #e8faff99 87%, #ffffff08 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+}
+.red-night .glass::after { display: none; }
+
 .current-panel {
   padding: 19px 25px 17px;
 }
