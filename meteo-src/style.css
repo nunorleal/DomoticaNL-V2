@@ -316,14 +316,16 @@ main {
   margin-top: auto;
 }
 .glass {
-  background: linear-gradient(120deg, #d6edff20, #6e9bb716 65%), #18384d57;
-  border: 1px solid #ffffff24;
+  background: linear-gradient(165deg, #ffffff42, #e0f3ff08 30%, #071b2b18 65%, #e1f4ff24), #18384d78;
+  border: 1px solid #e8f7ff80;
   box-shadow:
-    0 8px 30px #0015260c,
-    inset 0 1px 0 #ffffff0b;
+    inset 0 1px 2px #ffffffa6,
+    inset 1px 0 1px #ffffff40,
+    inset 0 -1px 1px #d4efff66,
+    0 6px 18px #00152626;
   border-radius: 23px;
-  -webkit-backdrop-filter: blur(24px) saturate(120%);
-  backdrop-filter: blur(24px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
   overflow: hidden;
 }
 .current-panel {
