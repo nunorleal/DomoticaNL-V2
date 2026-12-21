@@ -26,6 +26,22 @@
   if(!row||!idPattern.test(row.device_id)||!Number.isSafeInteger(row.observed_at)||row.observed_at<=0||row.observed_at>now+300000)throw Error('Observação Shelly inválida.');
   return {id:row.device_id.toLowerCase(),at:row.observed_at,device:device(row.device,row.device_id)};
  }
+
+ function running(d){
+  if(!d||!d.online||d.error)return false;
+  function scan(v){if(!v||typeof v!=='object')return false;if(v.output===true||v.ison===true||['opening','closing'].includes(v.state))return true;if(['power','apower','act_power','total_act_power'].some(k=>Number.isFinite(v[k])&&Math.abs(v[k])>10))return true;return Object.values(v).some(scan)}
+  return scan(d.status);
+ }
+ function adaptive({now=Date.now}={}){
+  const seen=new Map(),attempts=new Map(),focus=new Map();let allowed=new Set();
+  function configure(ids){allowed=new Set(ids.map(id=>id.toLowerCase()));for(const m of [seen,attempts,focus])for(const id of m.keys())if(!allowed.has(id))m.delete(id)}
+  function observe(rows){for(const r of rows)if(allowed.has(r.id))seen.set(r.id,{at:r.at,active:running(r.device)})}
+  function request(ids){for(const id of ids)if(allowed.has(id))focus.set(id,now()+7000)}
+  function select(local=[],retryAt=0){if(now()<retryAt)return [];const own=new Set(local);return [...allowed].map(id=>{const r=seen.get(id),interval=own.has(id)||(focus.get(id)||0)>now()?5000:r?.active?10000:30000;return {id,interval,age:now()-Math.max(r?.at??-Infinity,attempts.get(id)??-Infinity)}}).filter(r=>r.age>=r.interval).sort((a,b)=>{if(!Number.isFinite(a.age)&&!Number.isFinite(b.age))return a.interval-b.interval;return b.age/b.interval-a.age/a.interval||a.interval-b.interval}).slice(0,10).map(r=>r.id)}
+  function attempted(ids){for(const id of ids)attempts.set(id,now())}
+  function clear(){seen.clear();attempts.clear();focus.clear();allowed.clear()}
+  return {configure,observe,request,select,attempted,clear};
+ }
  function create({context,verify,pull,publish,notify,now=()=>Date.now()}){
   let lastContext=null;const tickets=new Map(),local=new Map();
   function scope(c){if(c!==lastContext){lastContext=c;tickets.clear();local.clear()}}
@@ -57,5 +73,5 @@
   function prepareCommand(credentials,payload){const c=context();scope(c);if(!c?.owner||c.writer()||!idPattern.test(payload.id))return;const host=server(credentials.server);tickets.set(host+'|'+payload.id.toLowerCase(),{until:now()+30000,remaining:1})}
   return {read,commandAccepted,prepareCommand};
  }
- return {server,device,observations,validate,create};
+ return {server,device,observations,validate,create,running,adaptive};
 });

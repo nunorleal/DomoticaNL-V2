@@ -25,3 +25,11 @@ Testes apenas com dados e Shellys fictícios. Cobrem três controladores de nave
 A fixture antiga de MeteoNL passou a fornecer a guarda `allowed` já usada pelo código de produção; não foi alterada a navegação MeteoNL. Nenhum comando nem consulta de equipamento real foi usado na validação.
 
 O botão matinal permite ainda uma única leitura direta do estore como preparação de um comando explícito num recetor. A autorização dura 30s e só abrange esse ID; o polling periódico permanece no emissor. Ver MORNING-BLIND.md.
+
+## Ritmo adaptativo — T2 2.300 / Condados 1.384
+
+Leituras periódicas apenas no emissor: 30s em repouso, 10s com saída ligada, movimento ou potência superior a 10W, e objetivo de 5s para IDs de um popup aberto. Um recetor sinaliza o foco com o RPC existente a cada 5s; fechar/suspender o popup cessa os sinais e o foco remoto expira em 7s após o último sinal recebido. Pedidos concorrentes são agrupados por ID. Apenas associações ativas do mesmo servidor podem receber este ritmo.
+
+Cada lote contém até 10 IDs; a fila conserva a margem de 1,5s entre pedidos, Retry-After e backoff em HTTP 429. Os intervalos são objetivos, condicionados por carga, comandos, limites e rede; não garantias. O plano evita sobreposições e dá oportunidade às leituras em atraso. Não inventa observações nem altera os históricos.
+
+Recetores continuam pelo Realtime, com consulta Supabase de segurança a cada 5s em popup e 10s no restante ecrã. Comandos diretos e as exceções curtas de confirmação/preparação explícita já documentadas são preservados; não há polling adaptativo direto nos recetores. Sem migrações ou alterações às tabelas. Fonte do limite: https://shelly-api-docs.shelly.cloud/cloud-control-api/communication-v2/ .

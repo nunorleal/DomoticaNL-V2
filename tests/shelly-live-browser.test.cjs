@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 const host='https://shelly-fixture.shelly.cloud',id='deadbeef0011',credentials={server:host,authKey:'FAKE-KEY'};
 const flush=async()=>{for(let i=0;i<20;i++)await new Promise(r=>setImmediate(r))};
 function system(){let time=100000,on=false;const rows=new Map(),requests=new Map(),subscribers=[];
- function fixture(name,emitter=false,{realtime='normal',partial=false}={}){const events={},de={},timers=[],calls=[],queries=[],applied=[];let writer=emitter,live,context;
+ function fixture(name,emitter=false,{realtime='normal',partial=false,adaptive=false,active=false}={}){const events={},de={},timers=[],calls=[],queries=[],applied=[];let writer=emitter,live,context,focused=false;
   const query=table=>{queries.push(table);const filters={};const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),gte:()=>q,limit:()=>q,then:(resolve,reject)=>Promise.resolve({data:[...(table==='casa_shelly_live'?rows:requests).values()].filter(r=>r.house===filters.house),error:null}).then(resolve,reject)};return q};
   const emit=table=>{for(const r of subscribers)if(r.table===table)r.cb()};
   const client={from:query,removeChannel:async channel=>{for(let i=subscribers.length-1;i>=0;i--)if(subscribers[i].channel===channel)subscribers.splice(i,1)},channel:()=>{if(realtime==='throw')throw Error('WebSocket unavailable');const ch={on:(_,filter,cb)=>{subscribers.push({...filter,cb,channel:ch});return ch},subscribe:cb=>{if(realtime==='normal')cb('SUBSCRIBED');return ch}};return ch},rpc:async(fn,args)=>{
@@ -12,10 +12,11 @@ function system(){let time=100000,on=false;const rows=new Map(),requests=new Map
   }};
   const doc={hidden:false,currentScript:{dataset:{house:'t2'}},querySelector:()=>null,addEventListener:(name,f)=>de[name]=f};
   const win={CasaShellyLiveCore:{...C,create:options=>C.create({...options,now:()=>time})},addEventListener:(name,f)=>(events[name]??=[]).push(f),dispatchEvent:e=>{for(const f of events[e.type]||[])f()}};
-  const transport=T.create({now:()=>time,interval:0,sleep:async()=>{},locks:null,live:()=>live,fetch:async(url,options)=>{const body=JSON.parse(options.body),path=new URL(url).pathname;calls.push(path);if(path.endsWith('/get'))return {status:200,text:async()=>JSON.stringify(body.ids.map(id=>({id,online:true,status:{'switch:0':{output:on}}})))};on=body.on;return {status:200,text:async()=> '{}'}}});
+  const transport=T.create({now:()=>time,interval:0,sleep:async()=>{},locks:null,live:()=>live,fetch:async(url,options)=>{const body=JSON.parse(options.body),path=new URL(url).pathname;calls.push(path);if(path.endsWith('/get'))return {status:200,text:async()=>JSON.stringify(body.ids.map(id=>({id,online:true,status:{'switch:0':{output:active||on}}})))};on=body.on;return {status:200,text:async()=> '{}'}}});
   win.CasaShelly={isBusy:()=>false,refreshLive:async ids=>{const r=await transport.request(credentials,'status',{ids:ids??(partial?[id,'deadbeef0022']:[id])});applied.push(r);return r}};
+  if(adaptive)win.CasaShelly.liveScope=()=>({server:host,ids:[id],focus:focused?[id]:[],retryAt:0});
   context={window:win,document:doc,Date:class extends Date{static now(){return time}},Event:class{constructor(type){this.type=type}},setInterval:f=>timers.push(f),Map,Set,console};vm.runInNewContext(fs.readFileSync(require.resolve('../shelly-live.js'),'utf8'),context);live=win.CasaShellyLive;
-  return {calls,queries,applied,live,doc,writer:v=>writer=v,connect:()=>live.connect(client,'owner',{getWriter:()=>({key:name,enabled:writer}),ensureWriter:async()=>writer}),tick:async()=>{for(const t of timers)t();await flush()},command:()=>transport.request(credentials,'light',{id,channel:0,type:'switch',on:true})};
+  return {calls,queries,applied,live,doc,focus:v=>focused=v,writer:v=>writer=v,connect:()=>live.connect(client,'owner',{getWriter:()=>({key:name,enabled:writer}),ensureWriter:async()=>writer}),tick:async()=>{for(const t of timers)t();await flush()},command:()=>transport.request(credentials,'light',{id,channel:0,type:'switch',on:true})};
  }
  return {fixture,advance:ms=>time+=ms};
 }
@@ -34,4 +35,11 @@ test('receiver loads stored snapshot immediately, without a new emitter reading 
   const result=b.applied.at(-1);assert.equal(result.devices[0].id,id);assert.equal(result.observations[id],100000);assert.deepEqual(result.pendingIds,['deadbeef0022']);assert.equal(b.calls.length,0);assert.equal(a.calls.length,1);
   const before=b.queries.length;b.connect();await flush();assert.equal(b.queries.length,before+1);assert.equal(b.calls.length,0);
  }
+});
+
+test('adaptive emitter reads active equipment at 10s and serves receiver popup at 5s without receiver Cloud reads',async()=>{
+ const s=system(),a=s.fixture('emitter',true,{adaptive:true,active:true});a.connect();await flush();assert.equal(a.calls.length,1);
+ s.advance(9000);await a.tick();assert.equal(a.calls.length,1);s.advance(1000);await a.tick();assert.equal(a.calls.length,2);
+ const b=s.fixture('receiver',false,{adaptive:true});b.focus(true);b.connect();await flush();s.advance(5000);await b.tick();await a.tick();assert.equal(a.calls.length,3);assert.equal(b.calls.length,0);
+ b.focus(false);b.doc.hidden=true;s.advance(8000);await a.tick();assert.equal(a.calls.length,3);s.advance(2000);await a.tick();assert.equal(a.calls.length,4);assert.equal(b.calls.length,0);
 });
