@@ -270,7 +270,16 @@
  });
  $('christmas-tree-settings').addEventListener('click',()=>{dialog.close();api.settings()});
  $('christmas-tree-refresh').addEventListener('click',()=>{localMessage='';api.refresh();draw()});
- const automation=core.presenceAutomation({enabled:()=>saved.automaticPresence===true,presence:()=>window.CasaPresence?.automationSnapshot?.(),snapshot:api.snapshot,dirty:api.dirty,command:async on=>{if(window.CasaHistorySyncAccess?.ensureWriter&&!await window.CasaHistorySyncAccess.ensureWriter())throw Error('Este dispositivo já não é o emissor.');return api.command(on)},changed:()=>draw()});
+ const automation=core.presenceAutomation({enabled:()=>saved.automaticPresence===true,presence:()=>window.CasaPresence?.automationSnapshot?.(),snapshot:api.snapshot,dirty:api.dirty,command:async on=>{
+  const native=condados?window.CasaCloudRead:window.CasaShelly;
+  const binding=()=>condados?JSON.stringify([window.CasaShellySetup?.activeSnapshot?.()?.server,window.CasaShellySetup?.activeSnapshot?.()?.christmasTree]):window.CasaShelly?.consumptionSnapshot?.('christmasTree')?.key;
+  const original=binding();
+  try{if(window.CasaHistorySyncAccess?.ensureWriter&&!await window.CasaHistorySyncAccess.ensureWriter())return {deferred:true}}catch{return {deferred:true}};
+  const p=window.CasaPresence?.automationSnapshot?.(),s=api.snapshot();
+  if(!saved.automaticPresence||!p?.emitter||core.presenceTarget(p)!==on||binding()!==original||api.dirty()||!s.canControl||s.pending||typeof s.on!=='boolean')return {deferred:true};
+  if(s.on===on)return {attempted:false,accepted:true};
+  return native?.automationCommand?native.automationCommand(()=>api.command(on)):api.command(on);
+ },changed:()=>draw()});
  $('christmas-tree-auto-presence').addEventListener('change',event=>{persist({...saved,automaticPresence:event.target.checked});window.dispatchEvent(new CustomEvent('housepreferencechange',{detail:{setting:'christmas-tree-presence',value:saved.automaticPresence}}));automation.reset();void automation.run()});
  for(const event of ['presencechange',condados?'energychange':'shellyactivitychange'])window.addEventListener(event,()=>{void automation.run()});
  setInterval(()=>{void automation.run()},15000);

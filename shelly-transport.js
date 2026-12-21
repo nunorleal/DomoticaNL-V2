@@ -46,7 +46,7 @@
   return {accepted:request.keys.filter(k=>!Object.hasOwn(failed,k)),failed};
  }
  function create({fetch:send=globalThis.fetch,storage=null,now=()=>Date.now(),sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),interval=1500,timeout=20000,onChange=()=>{},locks=globalThis.navigator?.locks,live=()=>globalThis.CasaShellyLive}={}){
-  let chain=Promise.resolve(),activeRequest=null,lastScope='';const pools=new Map();
+  let chain=Promise.resolve(),activeRequest=null,lastScope='',commandSequence=0;const pools=new Map(),commandOutcomes=new Map();
   const counts={queued:0,active:0,sent:0,completed:0,failed:0,cancelled:0,lastFailure:null};
   const poolKey=scope=>'shelly-cloud-traffic-v2:'+scope;
   function pool(scope){
@@ -65,6 +65,7 @@
   function requestDirect(credentials,path,payload,isCurrent=()=>true){
    // Snapshot before queueing: edits must never change a queued command's destination.
    let built;try{built=build(credentials,path,payload)}catch(error){return Promise.reject(error)}
+   const outcome=path==='status'?null:{sent:false,accepted:false};if(outcome){commandOutcomes.set(++commandSequence,outcome);if(commandOutcomes.size>64)commandOutcomes.delete(commandOutcomes.keys().next().value)}
    const scope=new URL(built.url).origin;lastScope=scope;counts.queued++;emit();
    const run=async()=>{
     let started=false,failed=false,failure=null;
@@ -72,7 +73,7 @@
     await sleep(Math.max(0,interval-(now()-pool(scope).last)));
     if(!isCurrent()){counts.cancelled++;throw Error('Estado ou configuração alterados. O pedido pendente foi cancelado. Atualize os dados antes de tentar novamente.')}
     if(now()<pool(scope).retryAt)throw Error('Limite de pedidos Shelly. Aguarde '+Math.ceil((pool(scope).retryAt-now())/1000)+' segundos; o pedido não foi enviado.');
-    started=true;counts.queued--;counts.active++;counts.sent++;emit();
+    if(outcome)outcome.sent=true;started=true;counts.queued--;counts.active++;counts.sent++;emit();
     const controller=new AbortController(),current={path,controller,preempted:false},timer=setTimeout(()=>controller.abort(),timeout);activeRequest=current;
     save(scope,{...pool(scope),last:now()});
     try{
@@ -82,7 +83,7 @@
       save(scope,{...state,retryAt:now()+delay,strikes:Math.min(5,state.strikes+1)});
      }
      failure=response.status===429?'limit':response.status===401||response.status===403?'authorization':'request';
-     const result=decode(built,response.status,await response.text());const state=pool(scope);save(scope,{...state,retryAt:state.retryAt>now()?state.retryAt:0,strikes:state.retryAt>now()?state.strikes:0});counts.lastFailure=null;return result;
+     const result=decode(built,response.status,await response.text());if(outcome)outcome.accepted=true;const state=pool(scope);save(scope,{...state,retryAt:state.retryAt>now()?state.retryAt:0,strikes:state.retryAt>now()?state.strikes:0});counts.lastFailure=null;return result;
     }catch(error){
      if(current.preempted){counts.cancelled++;throw Error('Consulta de estado interrompida para dar prioridade ao comando.')}
      failed=true;counts.lastFailure=failure||'network';
@@ -96,7 +97,18 @@
    chain=task.catch(()=>{});return task;
   }
   function cancelStatus(){if(activeRequest?.path!=='status')return false;activeRequest.preempted=true;activeRequest.controller.abort();return true}
-  return {request,stats,cancelStatus};
+  // Native controllers may swallow errors or return without queueing. Record only
+  // the commands synchronously queued by this call, never status/feedback reads.
+  async function automationCommand(invoke){
+   const before=commandSequence;let pending,error;
+   try{pending=invoke()}catch(e){error=e}
+   const outcomes=[];for(let i=before+1;i<=commandSequence;i++)outcomes.push(commandOutcomes.get(i));
+   try{await pending}catch(e){error=e}
+   if(!outcomes.length||outcomes.every(o=>o&&!o.sent))return {deferred:true};
+   if(error)throw error;
+   return {attempted:true,accepted:outcomes.every(o=>o?.accepted===true)};
+  }
+  return {request,stats,cancelStatus,automationCommand};
  }
  return {build,decode,create};
 });

@@ -16,7 +16,7 @@
   return p.people.every(v=>v?.state==='away')?'away':null;
  }
  function create({config,presence,devices,control,authorize,busy=()=>false,now=Date.now,changed=()=>{}}){
-  let working=false,last=null,signature='',done=new Set(),message='';
+  let working=false,last=null,signature='',done=new Set(),message='',revision=0,reconcilePending=false;
   const tell=text=>{if(message!==text){message=text;changed()}};
   async function run(){
    if(working)return;
@@ -29,25 +29,25 @@
    if(busy())return;
    const matches=settings.rules.filter(r=>r.when===state&&!done.has(r.target));
    if(!matches.length){tell(state==='away'?'Casa vazia · regras deste período concluídas.':'Há alguém em casa · regras deste período concluídas.');return}
-   working=true;
+   working=true;const turn=revision;
    try{
     for(const rule of matches){
-     if(JSON.stringify(validate(config()))!==key||occupancy(presence(),now())!==state||busy())return;
+     if(turn!==revision||JSON.stringify(validate(config()))!==key||occupancy(presence(),now())!==state||busy())return;
      const device=devices().find(d=>d.target===rule.target);if(!device){tell('Uma regra aguarda a associação original do Shelly.');continue}
      const current=control(device);if(!current?.canControl||current.pending||current.busy||typeof current.on!=='boolean'){tell('À espera de uma leitura atual de '+device.name+'.');continue}
      if(current.on===rule.on){done.add(rule.target);continue}
-     if(!await authorize())return;
-     if(JSON.stringify(validate(config()))!==key||occupancy(presence(),now())!==state||busy())return;
+     try{if(!await authorize())return}catch{tell('À espera da confirmação do emissor.');return}
+     if(turn!==revision||JSON.stringify(validate(config()))!==key||occupancy(presence(),now())!==state||busy())return;
      const latest=devices().find(d=>d.target===rule.target),ready=latest&&control(latest);
      if(!ready?.canControl||ready.pending||ready.busy||typeof ready.on!=='boolean')return;
-     done.add(rule.target);
-     if(ready.on===rule.on)continue;
+     if(ready.on===rule.on){done.add(rule.target);continue}
      tell((rule.on?'A ligar ':'A desligar ')+device.name+'…');
-     try{await ready.command(rule.on);tell('Pedido enviado a '+device.name+'. Sem repetição automática neste período.')}catch{tell('Não foi possível confirmar '+device.name+'. Sem repetição automática neste período.')}
+     try{const result=await ready.command(rule.on);if(turn!==revision)return;if(result?.deferred){tell('À espera de disponibilidade do Shelly de '+device.name+'.');continue}done.add(rule.target);tell(result?.accepted===false?'Não foi possível confirmar '+device.name+'. Sem repetição automática neste período.':'Pedido enviado a '+device.name+'. Sem repetição automática neste período.')}catch{if(turn!==revision)return;done.add(rule.target);tell('Não foi possível confirmar '+device.name+'. Sem repetição automática neste período.')}
     }
-   }finally{working=false;changed()}
+   }finally{working=false;changed();if(reconcilePending){reconcilePending=false;void run()}}
   }
-  return {run,message:()=>message,busy:()=>working};
+  function reconcile(){revision++;done.clear();if(working){reconcilePending=true;return}return run()}
+  return {run,reconcile,message:()=>message,busy:()=>working};
  }
  return {empty,validate,occupancy,create};
 });

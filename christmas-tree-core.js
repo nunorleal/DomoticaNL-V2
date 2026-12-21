@@ -24,7 +24,7 @@
   return people.every(p=>p?.state==='away')?false:null;
  }
  function presenceAutomation({enabled,presence,snapshot,dirty,command,changed=()=>{}}){
-  let busy=false,attempted=null,lastTarget=null,message='';
+  let busy=false,attempted=null,lastTarget=null,message='',revision=0,rerun=false;
   const notify=text=>{if(message!==text){message=text;changed()}};
   async function run(){
    if(busy)return;
@@ -39,10 +39,10 @@
    if(dirty()||state.pending||!state.canControl||typeof state.on!=='boolean'){notify('À espera de uma leitura Shelly disponível para controlo.');return}
    if(state.on===target){attempted=null;notify(target?'Automático · há alguém em casa.':'Automático · os três estão ausentes.');return}
    if(attempted===target){notify('Comando ainda não confirmado. Sem repetição automática; consulte o Shelly ou desative e reative este modo para tentar novamente.');return}
-   attempted=target;busy=true;notify(target?'A ligar por presença em casa…':'A desligar: os três estão ausentes…');
-   try{await command(target);notify('Comando enviado. A aguardar confirmação do Shelly.')}catch{notify('Não foi possível confirmar o comando. Sem repetição automática.')}finally{busy=false;changed()}
+   const turn=revision;busy=true;notify(target?'A ligar por presença em casa…':'A desligar: os três estão ausentes…');
+   try{const result=await command(target);if(turn!==revision)return;if(result?.deferred){notify('À espera de disponibilidade do emissor e do Shelly.');return}attempted=target;notify(result?.accepted===false?'Não foi possível confirmar o comando. Sem repetição automática.':'Comando enviado. A aguardar confirmação do Shelly.')}catch{if(turn!==revision)return;attempted=target;notify('Não foi possível confirmar o comando. Sem repetição automática.')}finally{busy=false;changed();if(rerun){rerun=false;void run()}}
   }
-  return {run,message:()=>message,busy:()=>busy,reset(){attempted=lastTarget=null}};
+  return {run,message:()=>message,busy:()=>busy,reset(){revision++;attempted=lastTarget=null;if(busy)rerun=true}};
  }
 
  return {DEVICE,SIZE,preferences,presenceTarget,presenceAutomation};

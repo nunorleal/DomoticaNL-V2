@@ -5,7 +5,7 @@
  const host=document.getElementById('presence-settings-content');if(!host)return;
  let settings=C.empty(),dirty=false,painted='';try{settings=C.validate(JSON.parse(localStorage.getItem(storageKey)||'null'))}catch{}
  const box=document.createElement('details');box.className='presence-rule-settings';box.open=true;
- box.innerHTML='<summary>Automatizações de entrada e saída</summary><p>Escolhe o que cada Shelly faz quando a última pessoa sai ou quando a primeira regressa.</p><label class="presence-rule-order"><span>Organizar por</span><select aria-label="Organizar os Shelly"><option value="room">Divisão</option><option value="name">Nome · A–Z</option><option value="type">Tipo de equipamento</option></select></label><p class="presence-rule-legend">— Não alterar · ✓ Ligar · ⏻ Desligar</p><form><label class="presence-rule-enabled"><span>Ativar estas regras</span><input type="checkbox" name="enabled"></label><div class="presence-rule-scroll" role="region" aria-label="Ações dos dispositivos por presença" tabindex="0"><table class="presence-rule-table presence-rule-devices"><caption class="presence-rule-sr">Automatizações de presença por equipamento</caption><colgroup><col class="presence-rule-name-col"><col><col></colgroup><thead><tr><th scope="col">Dispositivo</th><th scope="col">Quando a casa fica vazia</th><th scope="col">Quando alguém regressa</th></tr></thead><tbody></tbody></table></div><div class="presence-rule-notices"></div><button type="submit" class="primary-action">Guardar regras</button><button type="button" class="secondary-action" data-cancel>Cancelar alterações</button></form><p class="presence-rule-status" role="status"></p><p class="presence-rule-note">Só o emissor executa estas regras, com a app aberta e presenças recentes. «Por confirmar» não significa casa vazia. Cada ação é pedida uma vez por entrada ou saída, sem repetição automática.</p>';
+ box.innerHTML='<summary>Automatizações de entrada e saída</summary><p>Escolhe o que cada Shelly faz quando a última pessoa sai ou quando a primeira regressa.</p><label class="presence-rule-order"><span>Organizar por</span><select aria-label="Organizar os Shelly"><option value="room">Divisão</option><option value="name">Nome · A–Z</option><option value="type">Tipo de equipamento</option></select></label><p class="presence-rule-legend">— Não alterar · ✓ Ligar · ⏻ Desligar</p><form><label class="presence-rule-enabled"><span>Ativar estas regras</span><input type="checkbox" name="enabled"></label><div class="presence-rule-scroll" role="region" aria-label="Ações dos dispositivos por presença" tabindex="0"><table class="presence-rule-table presence-rule-devices"><caption class="presence-rule-sr">Automatizações de presença por equipamento</caption><colgroup><col class="presence-rule-name-col"><col><col></colgroup><thead><tr><th scope="col">Dispositivo</th><th scope="col">Quando a casa fica vazia</th><th scope="col">Quando alguém regressa</th></tr></thead><tbody></tbody></table></div><div class="presence-rule-notices"></div><button type="submit" class="primary-action">Guardar regras</button><button type="button" class="secondary-action" data-cancel>Cancelar alterações</button></form><p class="presence-rule-status" role="status"></p><p class="presence-rule-note">Só o emissor executa estas regras, com a app aberta e presenças recentes. «Por confirmar» não significa casa vazia. Ao guardar, a condição atual é avaliada logo. Cada ação é pedida uma vez por entrada, saída ou nova gravação, sem repetir comandos já enviados.</p>';
  host.append(box);
  const form=box.querySelector('form'),list=box.querySelector('.presence-rule-devices'),status=box.querySelector('.presence-rule-status'),enabled=form.elements.enabled,order=box.querySelector('.presence-rule-order select'),notices=box.querySelector('.presence-rule-notices');
  const compare=new Intl.Collator('pt-PT',{numeric:true,sensitivity:'base'}).compare;
@@ -19,6 +19,10 @@
   return name?name+' · '+(window.CasaPlans?.[floor]?.name||'Piso '+floor):'Outros';
  }
  function control(entry){
+  const api=t2?window.CasaShelly:window.CasaCloudRead,result=rawControl(entry);if(!result?.command)return result;
+  return {...result,command:on=>api?.automationCommand?api.automationCommand(()=>result.command(on)):result.command(on)};
+ }
+ function rawControl(entry){
   if(entry.readOnly)return null;
   if(isTree(entry)){
    const api=t2?window.CasaShelly:window.CasaCloudRead,s=t2?api?.christmasTreeSnapshot():api?.appliancePowerSnapshot('christmasTree');
@@ -123,12 +127,12 @@
   status.textContent=engine.message();
  }
  function apply(value,publish=false,takeTree=false){
-  const clean=C.validate(value),same=JSON.stringify(settings)===JSON.stringify(clean);if(same&&!takeTree)return;
+  const clean=C.validate(value),same=JSON.stringify(settings)===JSON.stringify(clean);if(same&&!takeTree){if(publish)void engine.reconcile();return}
   try{localStorage.setItem(storageKey,JSON.stringify(clean))}catch{status.textContent='Não foi possível guardar as regras neste navegador.';return}
   settings=clean;
   if(takeTree){window.CasaChristmasTree?.applySharedAutomation(false);window.dispatchEvent(new CustomEvent('housepreferencechange',{detail:{setting:'christmas-tree-presence',value:false}}))}
   if(publish&&!same)window.dispatchEvent(new CustomEvent('housepreferencechange',{detail:{setting:'presence-rules',value:clean}}));
-  paint();void engine.run();
+  paint();void engine.reconcile();
  }
  function edited(row){dirty=true;if(row){if(row.dataset.tree)row.dataset.treeEdited='true';highlight(row)}status.textContent='Alterações por guardar.'}
  form.addEventListener('change',()=>edited(null));
@@ -139,12 +143,12 @@
   const edited=visible.filter(r=>!r.dataset.tree||!legacy||r.dataset.treeEdited==='true'),targets=new Set(edited.map(r=>r.dataset.target));
   const rules=settings.rules.filter(r=>!targets.has(r.target));
   for(const row of edited)for(const group of row.querySelectorAll('.presence-rule-segment'))if(group.dataset.value!=='keep')rules.push({target:row.dataset.target,when:group.dataset.when,on:group.dataset.value==='on'});
-  dirty=false;apply({version:1,enabled:enabled.checked,rules},true,legacy&&editedTree);paint();status.textContent='Regras guardadas.';
+  dirty=false;apply({version:1,enabled:enabled.checked,rules},true,legacy&&editedTree);paint();
  });
  box.querySelector('[data-cancel]').addEventListener('click',()=>{dirty=false;painted='';paint()});
  function refresh(){if(host.querySelector('.presence-history-shortcuts')&&host.lastElementChild!==box)host.append(box);paint();void engine.run()}
  window.CasaPresenceRules={applyShared:value=>apply(value),snapshot:()=>C.validate(settings),devices};
- for(const name of ['presencechange','energychange','shellychange','sharedpreferencesapplied','roomnameschange','christmastreechange'])window.addEventListener(name,refresh);
+ for(const name of ['presencechange','energychange','shellychange','shellyactivitychange','sharedpreferencesapplied','roomnameschange','christmastreechange'])window.addEventListener(name,refresh);
  document.getElementById('presence-settings-group')?.addEventListener('toggle',refresh);
  setInterval(()=>{if(!document.hidden||window.CasaPresence?.automationSnapshot?.().emitter)refresh()},10000);
  refresh();
