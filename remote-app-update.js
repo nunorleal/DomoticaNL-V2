@@ -1,7 +1,7 @@
 /* Explicit remote updates for both houses of the same signed-in account. No hardware commands. */
 (function(){
  'use strict';
- const labels={checking:'A procurar atualização',waiting:'Atualização em espera',reloading:'A atualizar',current:'Atualizado',error:'Erro na atualização'};
+ const labels={checking:'A procurar atualização',waiting:'Atualização em espera',reloading:'A atualizar',current:'Pedido remoto concluído',error:'Erro na atualização'};
  function mount({house,host,getSession,getClient,registry,storage=localStorage}){
   if(!registry?.identity)return null;
   const section=document.createElement('section');section.className='remote-app-updates';

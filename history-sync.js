@@ -418,6 +418,7 @@
     continuity.textContent = 'A consultar a sequência de gravações…';
     if(window.CasaSettingsShell)window.CasaSettingsShell.open(dialog);else dialog.showModal();
     if (connect()) sync();
+    void devices?.refresh();
   }
   dialog.addEventListener('toggle',()=>{if(dialog.open)void devices?.refresh()});
   access.addEventListener('click', openSyncDialog);

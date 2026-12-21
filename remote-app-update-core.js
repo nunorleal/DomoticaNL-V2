@@ -15,14 +15,14 @@
     const saved=read();
     if(saved?.requestId===request.request_id&&['complete','reloading'].includes(saved.phase)){
      const reached=!saved.target||V.compare(current,saved.target)>=0;
-     await tell(reached?'current':'error',reached?'App atualizada · v'+current:'A recarga não aplicou a versão esperada. Envie um novo pedido.');
+     await tell(reached?'current':'error',reached?'Pedido remoto concluído · v'+current:'A recarga não aplicou a versão esperada. Envie um novo pedido.');
      if(saved.phase!=='complete')save({...saved,phase:'complete'});return;
     }
     const reason=allowed();if(reason){await tell('waiting',reason);return}
     await tell('checking','A procurar a versão publicada.');
     const beforeCheck=allowed();if(beforeCheck){await tell('waiting',beforeCheck);return}
     const result=await check();if(!result)throw Error('Updater busy');
-    if(result.comparison<=0){save({requestId:request.request_id,phase:'complete',target:current});await tell('current','Já está na versão mais recente · v'+current);return}
+    if(result.comparison<=0){save({requestId:request.request_id,phase:'complete',target:current});await tell('current',(result.comparison===0?'Versão publicada confirmada · v':'Versão local superior à publicada · v')+current);return}
     const blocked=allowed();if(blocked){await tell('waiting',blocked);return}
     save({requestId:request.request_id,phase:'reloading',target:result.latest});
     await tell('reloading','A atualizar para '+result.latest+'.');
