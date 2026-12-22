@@ -34,11 +34,12 @@
  function receptionProgress(d,r){
   if(!r)return null;
   const total=r.total,received=r.received,complete=total>0&&received===total;
-  const warning=received>r.fresh||d.unavailable>0;
+  const warning=r.offline>0;
   const tone=warning?'warning':complete?'ready':received?'working':'muted';
   let label=received?'Dados recebidos · '+received+'/'+total:'A aguardar dados do emissor';
   if(received>r.fresh)label+=' · leituras por atualizar';
-  if(d.unavailable)label+=' · '+d.unavailable+' indisponíveis';
+  if(r.offline)label+=' · '+r.offline+' offline';
+  else if(d.unavailable)label+=' · '+d.unavailable+' sem estado confirmado';
   if(['sending','confirming','dirty'].includes(d.phase))label+=' · '+d.label;
   return {percent:total?Math.round(100*received/total):0,complete,tone,label};
  }

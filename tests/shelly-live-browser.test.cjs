@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 const host='https://shelly-fixture.shelly.cloud',id='deadbeef0011',credentials={server:host,authKey:'FAKE-KEY'};
 const flush=async()=>{for(let i=0;i<20;i++)await new Promise(r=>setImmediate(r))};
 function system(){let time=100000,on=false;const rows=new Map(),requests=new Map(),receipts=new Map(),subscribers=[];
- function fixture(name,emitter=false,{realtime='normal',partial=false,adaptive=false,active=false}={}){const events={},de={},timers=[],calls=[],queries=[],applied=[];let writer=emitter,live,context,focused=false;
+ function fixture(name,emitter=false,{realtime='normal',partial=false,adaptive=false,active=false,offline=false}={}){const events={},de={},timers=[],calls=[],queries=[],applied=[];let writer=emitter,live,context,focused=false;
   const query=table=>{queries.push(table);const filters={};let wanted=null;const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),gte:()=>q,limit:()=>q,in:(k,v)=>(wanted=v,q),then:(resolve,reject)=>Promise.resolve({data:[...(table==='casa_shelly_live'?rows:table==='casa_shelly_receipts'?receipts:requests).values()].filter(r=>r.house===filters.house&&(!filters.server||r.server===filters.server)&&(!wanted||wanted.includes(r.device_id))),error:null}).then(resolve,reject)};return q};
   const emit=(table,payload)=>{for(const r of subscribers)if(r.table===table)r.cb(payload)};
   const client={from:query,removeChannel:async channel=>{for(let i=subscribers.length-1;i>=0;i--)if(subscribers[i].channel===channel)subscribers.splice(i,1)},channel:()=>{if(realtime==='throw')throw Error('WebSocket unavailable');const ch={on:(_,filter,cb)=>{subscribers.push({...filter,cb,channel:ch});return ch},subscribe:cb=>{if(realtime==='normal')cb('SUBSCRIBED');return ch}};return ch},rpc:async(fn,args)=>{
@@ -12,7 +12,7 @@ function system(){let time=100000,on=false;const rows=new Map(),requests=new Map
   }};
   const doc={hidden:false,currentScript:{dataset:{house:'t2'}},querySelector:()=>null,addEventListener:(name,f)=>de[name]=f};
   const win={CasaShellyLiveCore:{...C,create:options=>C.create({...options,now:()=>time})},addEventListener:(name,f)=>(events[name]??=[]).push(f),dispatchEvent:e=>{for(const f of events[e.type]||[])f()}};
-  const transport=T.create({now:()=>time,interval:0,sleep:async()=>{},locks:null,live:()=>live,fetch:async(url,options)=>{const body=JSON.parse(options.body),path=new URL(url).pathname;calls.push(path);if(path.endsWith('/get'))return {status:200,text:async()=>JSON.stringify(body.ids.map(id=>({id,online:true,status:{'switch:0':{output:active||on}}})))};on=body.on;time++;return {status:200,text:async()=> '{}'}}});
+  const transport=T.create({now:()=>time,interval:0,sleep:async()=>{},locks:null,live:()=>live,fetch:async(url,options)=>{const body=JSON.parse(options.body),path=new URL(url).pathname;calls.push(path);if(path.endsWith('/get'))return {status:200,text:async()=>JSON.stringify(body.ids.map(id=>({id,online:!offline,status:{'switch:0':{output:active||on}}})))};on=body.on;time++;return {status:200,text:async()=> '{}'}}});
   win.CasaShelly={isBusy:()=>false,refreshLive:async ids=>{const r=await transport.request(credentials,'status',{ids:ids??(partial?[id,'deadbeef0022']:[id])});applied.push(r);return r}};
   if(adaptive)win.CasaShelly.liveScope=()=>({server:host,ids:[id],focus:focused?[id]:[],retryAt:0});
   context={window:win,document:doc,Date:class extends Date{static now(){return time}},Event:class{constructor(type){this.type=type}},setInterval:f=>timers.push(f),Map,Set,console};vm.runInNewContext(fs.readFileSync(require.resolve('../shelly-live.js'),'utf8'),context);live=win.CasaShellyLive;
@@ -53,4 +53,13 @@ test('receiver reception retains loaded coverage while freshness expires and ren
  a.doc.hidden=true;s.advance(60000);assert.equal(b.live.reception().received,1);assert.equal(b.live.reception().fresh,0);
  a.doc.hidden=false;await a.tick();await flush();assert.equal(b.live.reception().fresh,1);assert.equal(b.calls.length,0);
  b.live.disconnect();assert.equal(b.live.reception(),null);
+});
+
+test('receiver distinguishes a reported offline device from old online feedback',async()=>{
+ const s=system(),a=s.fixture('emitter',true,{adaptive:true,offline:true});a.connect();await flush();
+ const b=s.fixture('receiver',false,{adaptive:true});b.connect();await flush();
+ assert.equal(b.live.reception().offline,1);assert.equal(b.live.reception().received,1);assert.equal(b.calls.length,0);
+ const t=system(),c=t.fixture('online emitter',true,{adaptive:true});c.connect();await flush();
+ const d=t.fixture('online receiver',false,{adaptive:true});d.connect();await flush();c.doc.hidden=true;t.advance(120000);
+ assert.equal(d.live.reception().offline,0);assert.equal(d.live.reception().fresh,0);
 });

@@ -119,9 +119,9 @@
  function reception(){
   if(!ctx||ctx.writer())return null;
   const s=scope();if(!s)return null;
-  const now=Date.now();let received=0,fresh=0,lastReceived=0;
-  for(const id of s.ids){const r=cache.get(s.server+'|'+id);if(!r)continue;received++;lastReceived=Math.max(lastReceived,r.at);if(r.at<=now&&now-r.at<=45000)fresh++}
-  return {total:s.ids.length,received,fresh,lastReceived};
+  const now=Date.now();let received=0,fresh=0,offline=0,lastReceived=0;
+  for(const id of s.ids){const r=cache.get(s.server+'|'+id);if(!r)continue;received++;if(r.device?.online===false&&!r.device.error)offline++;lastReceived=Math.max(lastReceived,r.at);if(r.at<=now&&now-r.at<=45000)fresh++}
+  return {total:s.ids.length,received,fresh,offline,lastReceived};
  }
  function disconnect(){realtimeReady=false;rhythm.clear();scopeKey='';nextFocus=0;focusKey='';const old=ctx;ctx=null;cache=new Map();revision='';appliedRevision='';pendingRequests.clear();pulling=null;lastPull=0;if(channel&&old?.client)void old.client.removeChannel(channel);channel=null}
  window.CasaShellyLive={...bridge,connect,disconnect,status:()=>status,reception,receiving:()=>!!ctx&&!ctx.writer()};

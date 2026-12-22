@@ -42,12 +42,21 @@ test('unavailable, paused and unconfigured devices never produce a fully green s
 
 test('receiver progress counts loaded states, independently of batch size or offline readings',()=>{
  const d=C.state(input({unavailable:2,staleDevices:3}),100001);
- const result=C.receptionProgress(d,{total:23,received:23,fresh:23});
- assert.equal(result.percent,100);assert.equal(result.tone,'warning');assert.match(result.label,/2 indisponíveis/);
+ const result=C.receptionProgress(d,{total:23,received:23,fresh:23,offline:2});
+ assert.equal(result.percent,100);assert.equal(result.tone,'warning');assert.match(result.label,/2 offline/);
  assert.equal(C.receptionProgress(d,{total:23,received:12,fresh:12}).percent,52);
  const stale=C.receptionProgress({...d,unavailable:0},{total:23,received:23,fresh:20});
- assert.equal(stale.percent,100);assert.equal(stale.tone,'warning');assert.match(stale.label,/por atualizar/);
+ assert.equal(stale.percent,100);assert.equal(stale.tone,'ready');assert.match(stale.label,/por atualizar/);
  assert.equal(C.receptionProgress({...d,unavailable:0},{total:23,received:23,fresh:23}).tone,'ready');
  assert.equal(C.receptionProgress(d,{total:23,received:0,fresh:0}).percent,0);
  assert.equal(C.receptionProgress(d,null),null);
+});
+
+test('receiver stays green for resting, paused and old feedback; only explicit offline changes it to yellow',()=>{
+ const d=C.state(input({staleDevices:23,pausedDevices:23,focused:true}),200000);
+ const resting={total:23,received:23,fresh:0,offline:0};
+ assert.equal(C.receptionProgress(d,resting).tone,'ready');
+ assert.equal(C.receptionProgress({...d,unavailable:2},resting).tone,'ready');
+ assert.equal(C.receptionProgress(d,{...resting,offline:1}).tone,'warning');
+ assert.match(C.receptionProgress(d,{...resting,offline:1}).label,/1 offline/);
 });
