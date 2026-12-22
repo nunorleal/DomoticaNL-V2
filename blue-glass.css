@@ -127,3 +127,5 @@ dialog > .popup-close ~ :is(h2,.eyebrow) { padding-inline-end: 34px; }
 
 /* Static liquid-glass edge: no extra layer, movement or backdrop-filter. */
 .room-pin,.blind-pin,.cellar-pin,.ev-badge,.alarm-pin,.fan-pin,.home-status,.bottom-dock,.media-device-banner,.office-image-heading{box-shadow:0 3px 10px #0617241c;text-shadow:0 1px 2px #071c2a66}
+
+button[data-request-pending=true]{outline:1px dashed currentColor;outline-offset:2px}

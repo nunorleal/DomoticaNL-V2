@@ -345,7 +345,7 @@ export default function App() {
           <div className="top-actions"><button className="icon-button" aria-label="Voltar à casa" title="Voltar à casa" onClick={() => bridge?.home()}><House size={20}/></button>
             <button
               className={
-                "icon-button lamp-button " + (lamp.state?.on ? "selected" : "")
+                "icon-button lamp-button " + (lamp.displayOn ? "selected" : "")
               }
               aria-label={
                 !lamp.configured
@@ -358,11 +358,12 @@ export default function App() {
                         : "Ligar lâmpada da mesinha"
                       : "Atualizar estado da lâmpada da mesinha"
               }
-              aria-pressed={lamp.state?.on}
+              aria-pressed={lamp.displayOn}
               aria-busy={lamp.busy}
               disabled={lamp.busy}
               title={
                 lamp.error ||
+                (lamp.pending ? "Pedido recebido · a aguardar confirmação" : "") ||
                 (lamp.state
                   ? `Lâmpada ${lamp.state.on ? "ligada" : "desligada"}`
                   : "Lâmpada · Shelly Cloud")
@@ -375,7 +376,7 @@ export default function App() {
                 }
               }}
             >
-              {lamp.busy ? (
+              {lamp.busy && !lamp.pending ? (
                 <RefreshCw size={20} className="lamp-spin" />
               ) : (
                 <Lightbulb size={20} />
