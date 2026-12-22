@@ -3,7 +3,7 @@
  'use strict';
  const C=window.CasaShellyLiveCore,house=document.currentScript.dataset.house;
  let ctx=null,channel=null,cache=new Map(),pulling=null,lastPull=0,revision='',nextFull=0,nextRequests=0,busyRefresh=false,requesting=false,status='A aguardar ligação ao Supabase.',lastStatus='';
- const processed=new Map(),pendingRequests=new Map();let appliedRevision='',scopeKey='',nextFocus=0,focusKey='',focusSending=false,ticking=false;const rhythm=C.adaptive({now:()=>Date.now()});
+ const processed=new Map(),pendingRequests=new Map();let realtimeReady=false,eventRevision=0;let appliedRevision='',scopeKey='',nextFocus=0,focusKey='',focusSending=false,ticking=false;const rhythm=C.adaptive({now:()=>Date.now()});
  function paint(message){status=message;let el=document.querySelector('[data-shelly-live-status]');const host=document.querySelector('.history-sync-dialog');if(!el&&host){el=document.createElement('p');el.className='energy-hint';el.dataset.shellyLiveStatus='';el.setAttribute('role','status');host.append(el)}if(el)el.textContent=message;if(lastStatus!==message){lastStatus=message;window.dispatchEvent(new Event('shellylivestatus'))}}
  const current=c=>ctx===c&&!!c?.owner;
  function rpcError(error){return ['PGRST202','42P01','42883'].includes(error?.code)?'Falta ativar a partilha de estados Shelly no Supabase.':'Não foi possível partilhar os estados Shelly. Verifique a ligação ao Supabase.'}
@@ -78,26 +78,26 @@
     await consumeRequests(c);
     if(!scope()&&Date.now()>=nextFull){if(await refresh())nextFull=Date.now()+30000}
     if(Date.now()>=nextRequests){nextRequests=Date.now()+5000;await requests(c)}
-   }else{const s=scope();void advertise(c,s).catch(()=>{});if(!current(c)||c.writer())return;if(force||Date.now()-lastPull>=(s?.focus.length?5000:10000))await pull(c,force);await applyShared()}
+   }else{const s=scope();void advertise(c,s).catch(()=>{});if(!current(c)||c.writer())return;if(force||Date.now()-lastPull>=(realtimeReady?60000:(s?.focus.length?5000:10000)))await pull(c,force);await applyShared()}
   }catch{paint('Ligação aos estados Shelly indisponível · últimos dados preservados.')}finally{ticking=false}
  }
  function connect(client,owner,{getWriter,ensureWriter}){
   if(ctx?.owner===owner&&ctx?.client===client){void tick(true);return;}
   if(channel&&ctx?.client)void ctx.client.removeChannel(channel);channel=null;
   ctx=owner?{client,owner,getWriter,ensureWriter,writer:()=>getWriter()?.enabled===true}:null;
-  rhythm.clear();scopeKey='';nextFocus=0;focusKey='';cache=new Map();revision='';pulling=null;lastPull=0;nextFull=0;nextRequests=0;processed.clear();pendingRequests.clear();appliedRevision='';
+  realtimeReady=false;eventRevision=0;rhythm.clear();scopeKey='';nextFocus=0;focusKey='';cache=new Map();revision='';pulling=null;lastPull=0;nextFull=0;nextRequests=0;processed.clear();pendingRequests.clear();appliedRevision='';
   paint(owner?'A ligar à partilha de estados Shelly…':'Inicie sessão no Supabase para receber os estados do emissor.');
   if(!ctx)return;const c=ctx;
   // Fetch the stored snapshot first. WebSocket availability is not a startup prerequisite.
   void tick(true);
   try{
   channel=client.channel('shelly-live-'+house+'-'+owner)
-   .on('postgres_changes',{event:'*',schema:'public',table:'casa_shelly_live',filter:'house=eq.'+house},()=>{if(current(c)&&!c.writer())void tick(true)})
+   .on('postgres_changes',{event:'*',schema:'public',table:'casa_shelly_live',filter:'house=eq.'+house},payload=>{if(!current(c)||c.writer())return;try{const row=payload?.new;if(!row||row.house!==house||row.owner_id!==c.owner)throw Error('Missing live row');const host=C.server(row.server),r=C.validate(row),key=host+'|'+r.id;if(!cache.has(key)||cache.get(key).at<=r.at){cache.set(key,r);revision='event:'+ ++eventRevision;paint('Estados Shelly recebidos do emissor pelo Supabase.');window.dispatchEvent(new Event('casashellylivechange'))}}catch{void tick(true)}})
    .on('postgres_changes',{event:'*',schema:'public',table:'casa_shelly_refresh',filter:'house=eq.'+house},()=>{if(current(c)&&c.writer()){nextRequests=0;void tick()}})
-   .subscribe(state=>{if(current(c)&&state==='SUBSCRIBED')void tick(true)});
+   .subscribe(state=>{if(!current(c))return;realtimeReady=state==='SUBSCRIBED';if(realtimeReady)void tick(true)});
   }catch{channel=null;/* HTTP polling remains active if Realtime cannot start. */}
  }
- function disconnect(){rhythm.clear();scopeKey='';nextFocus=0;focusKey='';const old=ctx;ctx=null;cache=new Map();revision='';appliedRevision='';pendingRequests.clear();pulling=null;lastPull=0;if(channel&&old?.client)void old.client.removeChannel(channel);channel=null}
+ function disconnect(){realtimeReady=false;rhythm.clear();scopeKey='';nextFocus=0;focusKey='';const old=ctx;ctx=null;cache=new Map();revision='';appliedRevision='';pendingRequests.clear();pulling=null;lastPull=0;if(channel&&old?.client)void old.client.removeChannel(channel);channel=null}
  window.CasaShellyLive={...bridge,connect,disconnect,status:()=>status,receiving:()=>!!ctx&&!ctx.writer()};
  window.addEventListener('casashellylivechange',()=>{void applyShared().catch(()=>{})});
  for(const name of ['online','pageshow','focus'])window.addEventListener(name,()=>void tick(true));

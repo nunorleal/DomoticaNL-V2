@@ -237,17 +237,21 @@
       setItem: (key, value) => window.localStorage.setItem(key, value),
       removeItem: key => window.localStorage.removeItem(key)
     };
-    const transport = (table, field) => ({
-      async read({client}) {
-        const {data, error} = await client.from(table).select('setting,' + field + ',changed_at').eq('house', house);
-        if (error) throw error;
-        return data || [];
+    const transport = (table, field) => {const caches=new WeakMap();return ({
+      async read(active) {
+        const {client,user}=active;
+        const metadata=await client.from(table).select('setting,changed_at').eq('house',house).eq('owner_id',user);
+        if(metadata.error)throw metadata.error;
+        const cache=caches.get(active)||new Map(),rows=metadata.data||[],wanted=rows.filter(r=>!cache.has(r.setting)||cache.get(r.setting).changed_at!==r.changed_at).map(r=>r.setting);
+        if(wanted.length){const result=await client.from(table).select('setting,'+field+',changed_at').eq('house',house).eq('owner_id',user).in('setting',wanted);if(result.error)throw result.error;for(const row of result.data||[])cache.set(row.setting,row)}
+        const present=new Set(rows.map(r=>r.setting));for(const name of cache.keys())if(!present.has(name))cache.delete(name);
+        caches.set(active,cache);return [...cache.values()];
       },
       async write({client}, batch, seed=false) {
         const {error} = await client.from(table).upsert(batch, {onConflict: 'owner_id,house,setting',ignoreDuplicates:seed});
         if (error) throw error;
       }
-    });
+    })};
     const checks = createSync({
       house, storage, revisioned:true, initial:()=>initialChecks(house,storage), ...transport('casa_plant_settings', 'shown'),
       apply(setting, shown) {

@@ -13,7 +13,7 @@
   let backupLogin=null,backupRecovery=null,manualAccess=null,useManualLogin=false,restoringBackup=false;
   const backupLoginKey=storageKey+'-backup-login';
   let client, session, busy = false;
-  let downloaded = 0, sent = 0;
+  let downloaded = 0, sent = 0, downloadedHistory=null, fullHistoryAt=0;
   let syncAgain = false;
   let manualSyncQueued = false;
   let pendingRelease;
@@ -376,13 +376,21 @@
         return;
       }
       if (row.reading_at !== downloaded) {
-        const response = await client.from('casa_energy_history')
-          .select('reading_at,snapshot').eq('house', house).single();
-        if (!stillSignedIn()) return;
-        const record = syncResult(response);
-        if (writerSettings()?.enabled) return;
-        daily.setSharedHistory(record.snapshot);
-        downloaded = record.reading_at;
+        const baseline=downloaded&&downloadedHistory&&Date.now()-fullHistoryAt<86400000?downloaded:0;
+        let record;
+        try{
+          record=syncResult(await client.rpc('casa_read_energy_delta',{p_house:house,p_after:manual?0:baseline}));
+          if(!stillSignedIn()||writerSettings()?.enabled)return;
+          if(!record)throw Error('History unavailable');
+          record={...record,snapshot:window.CasaHistoryDelta.merge(baseline?downloadedHistory:null,record,window.CasaDailyEnergyCore.validate)};
+        }catch{
+          if(!stillSignedIn()||writerSettings()?.enabled)return;
+          record=syncResult(await client.from('casa_energy_history').select('reading_at,snapshot').eq('house',house).single());
+          if(!stillSignedIn()||writerSettings()?.enabled)return;
+          record={...record,partial:false,snapshot:window.CasaDailyEnergyCore.validate(record.snapshot)};
+        }
+        if(!record.partial)fullHistoryAt=Date.now();
+        downloadedHistory=record.snapshot;daily.setSharedHistory(record.snapshot);downloaded=record.reading_at;
       }
       indicator.dataset.syncOk = 'true';
       paint('Histórico partilhado atualizado em ' + new Date(row.updated_at).toLocaleString('pt-PT', {timeZone:'Europe/Lisbon'}) + '.');
