@@ -39,3 +39,15 @@ test('unavailable, paused and unconfigured devices never produce a fully green s
  const focused=C.progress(C.state(input({focused:true,pausedDevices:22}),100001));assert.equal(focused.complete,false);assert.equal(focused.tone,'working');
  const none=C.progress(C.state(input({configured:false,count:0}),100001));assert.equal(none.percent,0);assert.equal(none.complete,false);
 });
+
+test('receiver progress counts loaded states, independently of batch size or offline readings',()=>{
+ const d=C.state(input({unavailable:2,staleDevices:3}),100001);
+ const result=C.receptionProgress(d,{total:23,received:23,fresh:23});
+ assert.equal(result.percent,100);assert.equal(result.tone,'warning');assert.match(result.label,/2 indisponíveis/);
+ assert.equal(C.receptionProgress(d,{total:23,received:12,fresh:12}).percent,52);
+ const stale=C.receptionProgress({...d,unavailable:0},{total:23,received:23,fresh:20});
+ assert.equal(stale.percent,100);assert.equal(stale.tone,'warning');assert.match(stale.label,/por atualizar/);
+ assert.equal(C.receptionProgress({...d,unavailable:0},{total:23,received:23,fresh:23}).tone,'ready');
+ assert.equal(C.receptionProgress(d,{total:23,received:0,fresh:0}).percent,0);
+ assert.equal(C.receptionProgress(d,null),null);
+});

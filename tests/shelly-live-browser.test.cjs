@@ -45,3 +45,12 @@ test('adaptive emitter reads active equipment at 10s and serves receiver popup a
 });
 
 test('unchanged real observations refresh receiver freshness through receipts without redownloading state',async()=>{const s=system(),a=s.fixture('emitter',true,{adaptive:true});a.connect();await flush();const b=s.fixture('receiver',false,{adaptive:true});b.connect();await flush();const downloads=b.queries.filter(q=>q==='casa_shelly_live').length;s.advance(30000);await a.tick();await flush();assert.equal(b.applied.at(-1).observations[id],130000);assert.equal(b.queries.filter(q=>q==='casa_shelly_live').length,downloads);assert.equal(b.calls.length,0)});
+
+test('receiver reception retains loaded coverage while freshness expires and renews without new downloads',async()=>{
+ const s=system(),a=s.fixture('emitter',true,{adaptive:true});a.connect();await flush();
+ const b=s.fixture('receiver',false,{adaptive:true});b.connect();await flush();
+ assert.equal(a.live.reception(),null);assert.equal(b.live.reception().received,1);assert.equal(b.live.reception().fresh,1);
+ a.doc.hidden=true;s.advance(60000);assert.equal(b.live.reception().received,1);assert.equal(b.live.reception().fresh,0);
+ a.doc.hidden=false;await a.tick();await flush();assert.equal(b.live.reception().fresh,1);assert.equal(b.calls.length,0);
+ b.live.disconnect();assert.equal(b.live.reception(),null);
+});

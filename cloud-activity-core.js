@@ -31,5 +31,16 @@
   const ratio=complete?1:d.phase==='loading'?(d.totalDevices?d.doneDevices/d.totalDevices:0):(total?d.availableDevices/total:0);
   return {percent:Math.round(Math.max(0,Math.min(1,ratio))*100),complete,tone:complete?'ready':d.tone==='ready'?'working':d.tone};
  }
- return {state,readingCondition,progress};
+ function receptionProgress(d,r){
+  if(!r)return null;
+  const total=r.total,received=r.received,complete=total>0&&received===total;
+  const warning=received>r.fresh||d.unavailable>0;
+  const tone=warning?'warning':complete?'ready':received?'working':'muted';
+  let label=received?'Dados recebidos · '+received+'/'+total:'A aguardar dados do emissor';
+  if(received>r.fresh)label+=' · leituras por atualizar';
+  if(d.unavailable)label+=' · '+d.unavailable+' indisponíveis';
+  if(['sending','confirming','dirty'].includes(d.phase))label+=' · '+d.label;
+  return {percent:total?Math.round(100*received/total):0,complete,tone,label};
+ }
+ return {receptionProgress,state,readingCondition,progress};
 });
