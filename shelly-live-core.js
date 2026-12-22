@@ -27,6 +27,7 @@
   return {id:row.device_id.toLowerCase(),at:row.observed_at,device:device(row.device,row.device_id)};
  }
 
+ function stableDevice(d){if(!d)return d;const copy=JSON.parse(JSON.stringify(d));const timed=v=>v&&typeof v==='object'&&(v.has_timer===true||v.timer_remaining>0||v.timer_duration>0||Object.values(v).some(timed));if(!timed(copy.status)){if(copy.status?.sys)delete copy.status.sys.unixtime;delete copy.status?.unixtime}return copy}
  function running(d){
   if(!d||!d.online||d.error)return false;
   function scan(v){if(!v||typeof v!=='object')return false;if(v.output===true||v.ison===true||['opening','closing'].includes(v.state))return true;if(['power','apower','act_power','total_act_power'].some(k=>Number.isFinite(v[k])&&Math.abs(v[k])>10))return true;return Object.values(v).some(scan)}
@@ -73,5 +74,5 @@
   function prepareCommand(credentials,payload){const c=context();scope(c);if(!c?.owner||c.writer()||!idPattern.test(payload.id))return;const host=server(credentials.server);tickets.set(host+'|'+payload.id.toLowerCase(),{until:now()+30000,remaining:1})}
   return {read,commandAccepted,prepareCommand};
  }
- return {server,device,observations,validate,create,running,adaptive};
+ return {server,device,observations,validate,create,running,adaptive,stableDevice};
 });

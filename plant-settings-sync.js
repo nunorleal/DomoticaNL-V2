@@ -275,13 +275,17 @@
       report: statusMessage()
     });
     const housePreferences = mountPreferences(house, document, window, storage, transport, statusMessage());
+    let settingsChannel=null,settingsClient=null,settingsUser=null,settingsRealtime=false,lastSettingsSync=0;
     function connect(client, user) {
+      if(settingsClient!==client||settingsUser!==user){if(settingsChannel&&settingsClient)void settingsClient.removeChannel(settingsChannel);settingsChannel=null;settingsClient=client;settingsUser=user;settingsRealtime=false;lastSettingsSync=0;
+        if(client&&user)try{const currentUser=user;settingsChannel=client.channel('plant-config-'+house+'-'+user);for(const table of ['casa_plant_settings','casa_plant_positions','casa_plant_preferences'])settingsChannel=settingsChannel.on('postgres_changes',{event:'*',schema:'public',table,filter:'house=eq.'+house},()=>{if(settingsUser===currentUser)void sync()});settingsChannel.subscribe(state=>{if(settingsUser===currentUser){settingsRealtime=state==='SUBSCRIBED';if(settingsRealtime)void sync()}})}catch{settingsRealtime=false}
+      }
       housePreferences.connect(client, user);
       checks.connect(client, user);
       positions.connect(client, user);
     }
     async function sync() {
-      await Promise.all([checks.sync(), positions.sync(), housePreferences.sync()]);
+      lastSettingsSync=Date.now();await Promise.all([checks.sync(), positions.sync(), housePreferences.sync()]);
     }
     connect(null, null);
     window.addEventListener('plantpositionchange', event => {
@@ -297,7 +301,7 @@
     window.addEventListener('pageshow', sync);
     window.addEventListener('focus', sync);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
-    window.setInterval(() => { if (!document.hidden) void sync(); }, 10000);
+    window.setInterval(() => { if (!document.hidden&&Date.now()-lastSettingsSync>=(settingsRealtime?300000:30000)) void sync(); }, 10000);
     return {connect, sync};
   }
 
